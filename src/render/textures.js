@@ -357,119 +357,154 @@ export function rainWindowTexture() {
 }
 
 /**
- * Renders wall poster variants (Cosmetic Shop variants + CAM 2B Duck Anomaly).
+ * Renders high-res wall poster variants (compositing our photoreal weathered parchment WebP
+ * and horrifying Duck Suit portrait for CAM 2B anomalies!).
  */
 export function posterTexture(variant = 'poster_default') {
   const mode = variant === true ? 'golden' : variant === false ? 'poster_default' : variant;
-  return makeCanvasTexture(256, 340, (ctx, w, h) => {
+  const drawOverlay = (ctx, w, h, hasBgImg = false) => {
     if (mode === 'golden') {
-      ctx.fillStyle = '#0a0805';
-      ctx.fillRect(0, 0, w, h);
-      ctx.strokeStyle = '#6e5618';
-      ctx.lineWidth = 6;
-      ctx.strokeRect(8, 8, w - 16, h - 16);
-      ctx.fillStyle = '#8c6e1a';
-      ctx.beginPath(); ctx.arc(w * 0.5, 146, 56, 0, TAU); ctx.fill();
-      ctx.fillStyle = '#030305';
-      ctx.beginPath(); ctx.arc(w * 0.5 - 20, 138, 14, 0, TAU); ctx.arc(w * 0.5 + 20, 138, 14, 0, TAU); ctx.fill();
-      ctx.fillStyle = '#e8f2ff';
-      ctx.fillRect(w * 0.5 - 21, 137, 3, 3); ctx.fillRect(w * 0.5 + 19, 137, 3, 3);
-      ctx.fillStyle = '#943e14';
-      ctx.beginPath(); ctx.ellipse(w * 0.5, 168, 34, 12, 0, 0, TAU); ctx.fill();
-      ctx.fillStyle = '#b82834';
-      ctx.font = 'bold 22px monospace';
+      if (!hasBgImg) {
+        ctx.fillStyle = '#070604';
+        ctx.fillRect(0, 0, w, h);
+      }
+      ctx.strokeStyle = '#6e5218';
+      ctx.lineWidth = 10;
+      ctx.strokeRect(12, 12, w - 24, h - 24);
+      ctx.fillStyle = 'rgba(0,0,0,0.68)';
+      ctx.fillRect(24, h - 138, w - 48, 108);
+      ctx.fillStyle = '#d42c3c';
+      ctx.font = 'bold 42px monospace';
       ctx.textAlign = 'center';
-      ctx.fillText('KEIN LICHT', w * 0.5, 268);
-      ctx.fillStyle = '#a89668';
-      ctx.font = 'bold 15px monospace';
-      ctx.fillText('LAGER-AKTE 87', w * 0.5, 298);
+      ctx.fillText('KEIN LICHT', w * 0.5, h - 84);
+      ctx.fillStyle = '#c8b278';
+      ctx.font = 'bold 24px monospace';
+      ctx.fillText('LAGER-AKTE 1987', w * 0.5, h - 46);
       return;
     }
 
     if (mode === 'poster_retro_doner') {
-      ctx.fillStyle = '#1c1210';
+      ctx.fillStyle = '#18100e';
       ctx.fillRect(0, 0, w, h);
       ctx.strokeStyle = '#b88a38';
-      ctx.lineWidth = 6;
-      ctx.strokeRect(10, 10, w - 20, h - 20);
-      ctx.fillStyle = '#9e222e';
-      ctx.fillRect(18, 18, w - 36, 44);
+      ctx.lineWidth = 10;
+      ctx.strokeRect(16, 16, w - 32, h - 32);
+      ctx.fillStyle = '#8e1c28';
+      ctx.fillRect(28, 28, w - 56, 78);
       ctx.fillStyle = '#f2e8d4';
-      ctx.font = 'bold 20px monospace';
+      ctx.font = 'bold 34px monospace';
       ctx.textAlign = 'center';
-      ctx.fillText('TORGES DREHSPIESS', w * 0.5, 46);
-      ctx.fillStyle = '#8c4422';
+      ctx.fillText('TORGES DREHSPIESS', w * 0.5, 78);
+      ctx.fillStyle = '#6e3218';
       ctx.beginPath();
-      ctx.moveTo(92, 92); ctx.lineTo(164, 92); ctx.lineTo(146, 224); ctx.lineTo(110, 224);
+      ctx.moveTo(164, 152); ctx.lineTo(316, 152); ctx.lineTo(278, 396); ctx.lineTo(202, 396);
       ctx.closePath(); ctx.fill();
       ctx.fillStyle = '#d8caa8';
-      ctx.font = 'bold 15px monospace';
-      ctx.fillText('SEIT 1996 · NACHTVERKAUF', w * 0.5, 268);
+      ctx.font = 'bold 24px monospace';
+      ctx.fillText('SEIT 1996 · NACHTVERKAUF', w * 0.5, 470);
       ctx.fillStyle = '#c89838';
-      ctx.fillText('BIS 06:00 UHR GEÖFFNET', w * 0.5, 296);
+      ctx.fillText('MIT ALLES & SCHARF · 00–06', w * 0.5, 514);
+      ctx.fillStyle = '#9a8c76';
+      ctx.font = 'bold 18px monospace';
+      ctx.fillText('„NICHT AN TOM AUSGEBEN“', w * 0.5, 560);
       return;
     }
 
     if (mode === 'poster_missing') {
-      ctx.fillStyle = '#d8d0be';
-      ctx.fillRect(0, 0, w, h);
-      ctx.fillStyle = '#1a1816';
-      ctx.fillRect(16, 18, w - 32, 38);
+      if (!hasBgImg) {
+        ctx.fillStyle = '#cfc6b0';
+        ctx.fillRect(0, 0, w, h);
+      }
+      ctx.fillStyle = 'rgba(18, 16, 14, 0.92)';
+      ctx.fillRect(36, 48, w - 72, 66);
       ctx.fillStyle = '#e8e0d0';
-      ctx.font = 'bold 19px monospace';
+      ctx.font = 'bold 30px monospace';
       ctx.textAlign = 'center';
-      ctx.fillText('INTERNE MITTEILUNG', w * 0.5, 43);
-      ctx.fillStyle = '#221e1c';
-      ctx.fillRect(58, 74, w - 116, 118);
+      ctx.fillText('INTERNE MITTEILUNG', w * 0.5, 92);
+      ctx.fillStyle = '#181412';
+      ctx.fillRect(92, 136, w - 184, 210);
       ctx.fillStyle = '#78621c';
-      ctx.beginPath(); ctx.arc(w * 0.5, 134, 34, 0, TAU); ctx.fill();
+      ctx.beginPath(); ctx.arc(w * 0.5, 240, 62, 0, TAU); ctx.fill();
       ctx.fillStyle = '#050508';
-      ctx.fillRect(w * 0.5 - 16, 124, 10, 10); ctx.fillRect(w * 0.5 + 6, 124, 10, 10);
-      ctx.fillStyle = '#1e1a18';
-      ctx.font = 'bold 13px monospace';
-      ctx.fillText('KOSTÜM AUSGEMUSTERT', w * 0.5, 222);
-      ctx.font = '11px monospace';
-      ctx.fillText('Reißverschluss defekt.', w * 0.5, 248);
-      ctx.fillText('Lagerraum nicht betreten.', w * 0.5, 268);
-      ctx.fillStyle = '#9e1c28';
-      ctx.font = 'bold 13px monospace';
-      ctx.fillText('NICHT ANLEUCHTEN', w * 0.5, 304);
+      ctx.fillRect(w * 0.5 - 30, 222, 18, 18); ctx.fillRect(w * 0.5 + 12, 222, 18, 18);
+      ctx.fillStyle = '#1a1614';
+      ctx.font = 'bold 24px monospace';
+      ctx.fillText('KOSTÜM AUSGEMUSTERT', w * 0.5, 404);
+      ctx.font = 'bold 19px monospace';
+      ctx.fillText('Reißverschluss klemmt von innen.', w * 0.5, 446);
+      ctx.fillText('Lagerraum nach 02:00 meiden.', w * 0.5, 478);
+      ctx.fillStyle = '#9e1420';
+      ctx.font = 'bold 28px monospace';
+      ctx.fillText('NICHT ANLEUCHTEN!', w * 0.5, 548);
       return;
     }
 
-    // Default: Vergilbter Nachtschicht-Dienstplan & Hygiene-Protokoll
-    ctx.fillStyle = '#dfd6c2';
-    ctx.fillRect(0, 0, w, h);
-    ctx.strokeStyle = '#2a2622';
-    ctx.lineWidth = 5;
-    ctx.strokeRect(8, 8, w - 16, h - 16);
-    ctx.fillStyle = '#1c382c';
-    ctx.fillRect(16, 16, w - 32, 36);
-    ctx.fillStyle = '#ebe4d4';
-    ctx.font = 'bold 17px monospace';
+    // Default: Authentischer vergilbter Nachtschicht-Aushang (with subtle dark Imbiss humor!)
+    if (!hasBgImg) {
+      ctx.fillStyle = '#d4c8ae';
+      ctx.fillRect(0, 0, w, h);
+    }
+    ctx.strokeStyle = 'rgba(28, 22, 18, 0.78)';
+    ctx.lineWidth = 6;
+    ctx.strokeRect(36, 44, w - 72, h - 88);
+    ctx.fillStyle = 'rgba(18, 44, 34, 0.90)';
+    ctx.fillRect(48, 56, w - 96, 62);
+    ctx.fillStyle = '#ece4d2';
+    ctx.font = 'bold 28px monospace';
     ctx.textAlign = 'center';
-    ctx.fillText('SCHLIESSDIENST 00–06', w * 0.5, 40);
+    ctx.fillText('SCHLIESSDIENST 00–06', w * 0.5, 97);
 
-    ctx.fillStyle = '#221e1a';
-    ctx.font = 'bold 11.5px monospace';
+    ctx.font = 'bold 19px monospace';
     ctx.textAlign = 'left';
     const lines = [
       '1. PFLICHT-BONS ABARBEITEN',
-      '2. SPIESS -> FRITTE -> TÜTE',
-      '3. DURCHREICHE BELEUCHTEN [F]',
+      '2. LÜFTER AUS [L] = ATEM HÖREN',
+      '3. DURCHREICHE BLENDEN [F]',
       '4. BEI EINBRUCH: UNTER THEKE',
-      '5. HAUPTSICHERUNG HINTEN LINKS',
-      '6. ABLUFT UNTER 70°C HALTEN',
-      '7. KOSTÜM NIE ANLEUCHTEN',
+      '5. KEINE SPEZI AN TOM GEBEN!',
+      '6. SICHERUNG HINTEN LINKS [S]',
+      '7. KOSTÜM NIE ANLEUCHTEN!!',
     ];
     lines.forEach((l, i) => {
-      ctx.fillStyle = i === 6 ? '#8e1c24' : '#221e1a';
-      ctx.fillText(l, 20, 82 + i * 30);
+      ctx.fillStyle = i === 6 ? '#8e121e' : i === 4 ? '#5a2212' : '#1b1612';
+      ctx.fillText(l, 60, 174 + i * 54);
     });
-    // Grease stain at bottom corner
-    ctx.fillStyle = 'rgba(82, 56, 24, 0.24)';
-    ctx.beginPath(); ctx.arc(205, 295, 28, 0, TAU); ctx.fill();
+    ctx.fillStyle = 'rgba(26, 20, 16, 0.72)';
+    ctx.font = 'italic 16px Georgia, serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('— Chef Torge (Haftung ausgeschlossen)', w * 0.5, h - 72);
+  };
+
+  const tex = makeCanvasTexture(480, 640, (ctx, w, h) => {
+    drawOverlay(ctx, w, h, false);
   });
+
+  if (typeof Image !== 'undefined' && tex.image?.getContext) {
+    if (mode === 'golden') {
+      const img = new Image();
+      img.decoding = 'async';
+      img.onload = () => {
+        const ctx = tex.image.getContext('2d');
+        if (!ctx) return;
+        ctx.drawImage(img, 0, 0, tex.image.width, tex.image.height * 0.8);
+        drawOverlay(ctx, tex.image.width, tex.image.height, true);
+        tex.needsUpdate = true;
+      };
+      img.src = './assets/portraits/duck.webp';
+    } else if (mode === 'poster_default' || mode === 'poster_missing') {
+      const img = new Image();
+      img.decoding = 'async';
+      img.onload = () => {
+        const ctx = tex.image.getContext('2d');
+        if (!ctx) return;
+        ctx.drawImage(img, 0, 0, tex.image.width, tex.image.height);
+        drawOverlay(ctx, tex.image.width, tex.image.height, true);
+        tex.needsUpdate = true;
+      };
+      img.src = './assets/poster_paper.webp';
+    }
+  }
+  return tex;
 }
 
 export function rulesPosterTexture(corrupted = false) {
@@ -500,67 +535,73 @@ export function speziWrapTexture() {
 }
 
 export function menuBoardTexture() {
-  return makeCanvasTexture(320, 160, (ctx, w, h) => {
-    ctx.fillStyle = '#111318';
+  return makeCanvasTexture(512, 256, (ctx, w, h) => {
+    ctx.fillStyle = '#0e1015';
     ctx.fillRect(0, 0, w, h);
-    ctx.strokeStyle = '#687488';
-    ctx.lineWidth = 4;
-    ctx.strokeRect(4, 4, w - 8, h - 8);
+    ctx.strokeStyle = '#5c687a';
+    ctx.lineWidth = 6;
+    ctx.strokeRect(6, 6, w - 12, h - 12);
 
     ctx.fillStyle = '#d49a38';
-    ctx.font = 'bold 18px monospace';
+    ctx.font = 'bold 26px monospace';
     ctx.textAlign = 'center';
-    ctx.fillText('TORGES NACHT-IMBISS · KARTE', w * 0.5, 30);
+    ctx.fillText('TORGES NACHT-IMBISS · 00–06 UHR', w * 0.5, 44);
 
-    ctx.font = 'bold 13px monospace';
+    ctx.font = 'bold 19px monospace';
     const items = [
-      ['01 DÖNER TASCHE', '7,50 €'],
-      ['02 DÜRÜM ROLLE', '8,50 €'],
-      ['03 POMMES GROSS', '4,00 €'],
-      ['04 SPEZI 0,5L KALT', '2,50 €'],
+      ['01 DÖNER KOMPLETT (MIT ALLES)', '7,50 €'],
+      ['02 DÜRÜM NACHTSCHICHT', '8,50 €'],
+      ['03 POMMES SCHRANKE GROSS', '4,00 €'],
+      ['04 SPEZI 0,5L (NICHT AN TOM!)', '2,50 €'],
+      ['05 KNOBLAUCHSOẞE SEIT 1998', 'GRATIS'],
     ];
     items.forEach(([name, price], i) => {
-      const y = 60 + i * 24;
+      const y = 88 + i * 33;
       ctx.fillStyle = '#dfd8c8';
       ctx.textAlign = 'left';
-      ctx.fillText(name, 18, y);
-      ctx.fillStyle = '#7ec8a0';
+      ctx.fillText(name, 26, y);
+      ctx.fillStyle = i === 4 ? '#d85848' : '#7ec8a0';
       ctx.textAlign = 'right';
-      ctx.fillText(price, w - 18, y);
+      ctx.fillText(price, w - 26, y);
     });
   });
 }
 
 export function neonSignTexture(line1, line2, color1 = '#d83848', color2 = '#52c896') {
-  return makeCanvasTexture(288, 96, (ctx, w, h) => {
-    ctx.fillStyle = '#08090d';
+  return makeCanvasTexture(512, 160, (ctx, w, h) => {
+    ctx.fillStyle = '#06070a';
     ctx.fillRect(0, 0, w, h);
-    ctx.strokeStyle = 'rgba(180,190,205,0.35)';
-    ctx.lineWidth = 3;
-    ctx.strokeRect(5, 5, w - 10, h - 10);
+    ctx.strokeStyle = 'rgba(180,190,205,0.32)';
+    ctx.lineWidth = 4;
+    ctx.strokeRect(8, 8, w - 16, h - 16);
     ctx.textAlign = 'center';
+    ctx.shadowColor = color1;
+    ctx.shadowBlur = 18;
     ctx.fillStyle = color1;
-    ctx.font = 'bold 24px monospace';
-    ctx.fillText(line1, w * 0.5, 42);
+    ctx.font = 'bold 42px monospace';
+    ctx.fillText(line1, w * 0.5, 72);
+    ctx.shadowColor = color2;
+    ctx.shadowBlur = 12;
     ctx.fillStyle = color2;
-    ctx.font = 'bold 15px monospace';
-    ctx.fillText(line2, w * 0.5, 72);
+    ctx.font = 'bold 24px monospace';
+    ctx.fillText(line2, w * 0.5, 122);
+    ctx.shadowBlur = 0;
   });
 }
 
 export function coveSignTexture(angry = false) {
-  return makeCanvasTexture(256, 128, (ctx, w, h) => {
-    ctx.fillStyle = angry ? '#22090d' : '#1b1916';
+  return makeCanvasTexture(384, 192, (ctx, w, h) => {
+    ctx.fillStyle = angry ? '#20070b' : '#161412';
     ctx.fillRect(0, 0, w, h);
-    ctx.strokeStyle = angry ? '#b82834' : '#8a7a5c';
-    ctx.lineWidth = 5;
-    ctx.strokeRect(6, 6, w - 12, h - 12);
+    ctx.strokeStyle = angry ? '#c42434' : '#7e6e52';
+    ctx.lineWidth = 7;
+    ctx.strokeRect(8, 8, w - 16, h - 16);
     ctx.textAlign = 'center';
-    ctx.fillStyle = angry ? '#e0424f' : '#d8ccb4';
+    ctx.fillStyle = angry ? '#ff4a58' : '#d8ccb4';
+    ctx.font = 'bold 34px monospace';
+    ctx.fillText(angry ? 'VORHANG OFFEN!' : 'PERSONAL-BEREICH', w * 0.5, 82);
     ctx.font = 'bold 22px monospace';
-    ctx.fillText(angry ? 'VORHANG OFFEN' : 'PERSONAL-BEREICH', w * 0.5, 54);
-    ctx.font = 'bold 15px monospace';
-    ctx.fillText(angry ? 'WEST-FLUR PRÜFEN!' : 'ZUTRITT VERBOTEN', w * 0.5, 90);
+    ctx.fillText(angry ? 'HAUKE KOMMT! [Q]' : 'HAUKE SCHLÄFT (NICHT)', w * 0.5, 134);
   });
 }
 
@@ -618,15 +659,15 @@ export class LiveDeskDisplays {
       return;
     }
     this.sysCanvas = document.createElement('canvas');
-    this.sysCanvas.width = 160;
-    this.sysCanvas.height = 112;
+    this.sysCanvas.width = 320;
+    this.sysCanvas.height = 224;
     this.sysCtx = this.sysCanvas.getContext('2d');
     this.sysTexture = new GL.CanvasTexture(this.sysCanvas);
     this.sysTexture.colorSpace = GL.SRGBColorSpace;
 
     this.waveCanvas = document.createElement('canvas');
-    this.waveCanvas.width = 144;
-    this.waveCanvas.height = 96;
+    this.waveCanvas.width = 288;
+    this.waveCanvas.height = 192;
     this.waveCtx = this.waveCanvas.getContext('2d');
     this.waveTexture = new GL.CanvasTexture(this.waveCanvas);
     this.waveTexture.colorSpace = GL.SRGBColorSpace;
@@ -647,70 +688,78 @@ export class LiveDeskDisplays {
     const activeBon = run.orders?.active;
     const sLvl = run.seismicLevel ?? 0;
     const noiseLvl = run.roomNoise ?? 0;
+    const listening = Boolean(run.listening);
 
     const ctx = this.sysCtx;
-    ctx.fillStyle = run.breakerTripped ? '#1c070a' : '#061114';
-    ctx.fillRect(0, 0, 160, 112);
+    ctx.fillStyle = run.breakerTripped ? '#1c0609' : listening ? '#041216' : '#050e11';
+    ctx.fillRect(0, 0, 320, 224);
 
     ctx.fillStyle = run.overtime ? '#ff4252' : '#7ac8b8';
-    ctx.font = 'bold 11px monospace';
-    ctx.fillText(run.overtime ? '!! ÜBERSTUNDEN !!' : `QUOTE: ${done}/${quota} BONS`, 8, 15);
+    ctx.font = 'bold 22px monospace';
+    ctx.fillText(run.overtime ? '!! ÜBERSTUNDEN !!' : `QUOTE: ${done}/${quota} BONS`, 16, 30);
 
     ctx.fillStyle = 'rgba(255,255,255,0.12)';
-    ctx.fillRect(8, 21, 144, 9);
+    ctx.fillRect(16, 42, 288, 16);
     ctx.fillStyle = pwr <= 20 ? '#d83242' : '#48c896';
-    ctx.fillRect(8, 21, Math.round(1.44 * pwr), 9);
+    ctx.fillRect(16, 42, Math.round(2.88 * pwr), 16);
 
     ctx.fillStyle = heat >= 70 ? '#e85a42' : '#c8b478';
-    ctx.fillText(`ABLUFT: ${tempC}°C · AKKU ${pwr}%`, 8, 45);
+    ctx.fillText(`ABLUFT: ${tempC}°C · ${pwr}%`, 16, 88);
     ctx.fillStyle = 'rgba(255,255,255,0.12)';
-    ctx.fillRect(8, 51, 144, 8);
+    ctx.fillRect(16, 100, 288, 14);
     ctx.fillStyle = heat >= 72 ? '#d83242' : '#48c896';
-    ctx.fillRect(8, 51, Math.round(1.44 * heat), 8);
+    ctx.fillRect(16, 100, Math.round(2.88 * heat), 14);
 
     if (run.breakerTripped) {
       ctx.fillStyle = '#8e1c28';
-      ctx.fillRect(8, 70, 144, 32);
+      ctx.fillRect(16, 138, 288, 66);
       ctx.fillStyle = '#fff0f0';
-      ctx.font = 'bold 10px monospace';
-      ctx.fillText('SICHERUNG RAUS [S]', 14, 90);
+      ctx.font = 'bold 20px monospace';
+      ctx.fillText('SICHERUNG RAUS [S]', 28, 178);
+    } else if (listening) {
+      ctx.fillStyle = 'rgba(82, 220, 200, 0.18)';
+      ctx.fillRect(16, 138, 288, 66);
+      ctx.fillStyle = '#8af4e4';
+      ctx.font = 'bold 20px monospace';
+      ctx.fillText('LAUSCHEN · LÜFTER AUS', 24, 178);
     } else if (activeBon) {
       const stepLabel = activeBon.step === 'doner'
         ? '1/3 SPIESS [S]'
         : activeBon.step === 'fryer'
           ? (activeBon.fryerState === 'ready' ? '2/3 HEBEN! [S]' : '2/3 FRITTE...')
           : '3/3 TÜTE [S]';
-      ctx.fillStyle = 'rgba(200, 152, 52, 0.28)';
-      ctx.fillRect(8, 70, 144, 32);
+      ctx.fillStyle = 'rgba(200, 152, 52, 0.24)';
+      ctx.fillRect(16, 138, 288, 66);
       ctx.fillStyle = '#f2dca0';
-      ctx.font = 'bold 11px monospace';
-      ctx.fillText(`BON: ${stepLabel}`, 12, 90);
+      ctx.font = 'bold 21px monospace';
+      ctx.fillText(`BON: ${stepLabel}`, 24, 178);
     } else {
       ctx.fillStyle = '#6c8882';
-      ctx.font = 'bold 10px monospace';
-      ctx.fillText(`LAMPE: ${Math.round(run.flashlightBattery ?? 100)}% [F]`, 12, 90);
+      ctx.font = 'bold 19px monospace';
+      ctx.fillText(`LAMPE: ${Math.round(run.flashlightBattery ?? 100)}% [F]`, 24, 178);
     }
     this.sysTexture.needsUpdate = true;
 
     const wctx = this.waveCtx;
-    wctx.fillStyle = sLvl > 0.4 ? '#1a070d' : '#080c12';
-    wctx.fillRect(0, 0, 144, 96);
-    wctx.strokeStyle = sLvl > 0.45 ? '#e03848' : noiseLvl > 0.4 ? '#dca438' : '#48c896';
-    wctx.lineWidth = 2.2;
+    wctx.fillStyle = sLvl > 0.4 ? '#1a070d' : listening ? '#041214' : '#060a0e';
+    wctx.fillRect(0, 0, 288, 192);
+    wctx.strokeStyle = sLvl > 0.45 ? '#e03848' : listening ? '#68f0dc' : noiseLvl > 0.4 ? '#dca438' : '#48c896';
+    wctx.lineWidth = 3.2;
     wctx.beginPath();
-    const amp = 4 + sLvl * 28 + noiseLvl * 18;
-    for (let x = 0; x <= 144; x += 4) {
-      const y = 50 + Math.sin(x * 0.22 + run.time * 16) * Math.cos(x * 0.07 - run.time * 6) * amp;
+    const amp = listening ? (8 + sLvl * 46) : (8 + sLvl * 54 + noiseLvl * 34);
+    for (let x = 0; x <= 288; x += 6) {
+      const y = 104 + Math.sin(x * 0.11 + run.time * 16) * Math.cos(x * 0.035 - run.time * 6) * amp;
       if (x === 0) wctx.moveTo(x, y);
       else wctx.lineTo(x, y);
     }
     wctx.stroke();
 
-    wctx.fillStyle = sLvl > 0.45 ? '#ff7a8c' : noiseLvl > 0.4 ? '#f2c868' : '#88b4a8';
-    wctx.font = 'bold 10px monospace';
-    wctx.fillText(sLvl > 0.45 ? '!! BEBEN WEST !!' : `PEGEL / SEISMO`, 8, 14);
+    wctx.fillStyle = sLvl > 0.45 ? '#ff7a8c' : listening ? '#88f8e8' : noiseLvl > 0.4 ? '#f2c868' : '#88b4a8';
+    wctx.font = 'bold 20px monospace';
+    wctx.fillText(sLvl > 0.45 ? '!! BEBEN WEST !!' : listening ? 'AUDIO-SENSOR AKTIV' : 'PEGEL / SEISMO', 16, 30);
     this.waveTexture.needsUpdate = true;
   }
 }
 
 export { getCharacterPortraitUrl } from './portraits.js';
+

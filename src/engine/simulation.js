@@ -156,22 +156,29 @@ export function newNight(options = {}) {
     appliedBumps: new Set(),
     unlockedThisRun: new Set(),
 
-    // 2-Station Booth & Under-Desk State
+    // 2-Station Booth, Under-Desk & Pure-Sound Listening Mode ('LAUSCHEN') State
     viewState: 'front', // 'front' | 'back' | 'under_desk'
     lastStandStation: 'front',
     turnAnim: 0, // 0 = front (North), 1 = back (South 180°)
     duckAnim: 0, // 0 = seated, 1 = crouched under counter
+    listening: false,
+    listenAnim: 0,
+    listenScanTimer: 0,
     holdingBreath: false,
     breath: BREATH_MAX,
     justGasped: false,
     gaspCooldownUntil: 0,
 
-    // Tactical Flashlight & Physical Main Breaker
+    // Tactical Flashlight, Storm Lightning, Signal Storms & Physical Main Breaker
     flashlightOn: false,
     flashlightBattery: 100,
     breakerTripped: false,
     breakerAnim: 1, // 1 = lever UP (powered), 0 = lever DOWN (tripped)
     roomNoise: 0,
+    lightningFlash: 0,
+    nextLightningAt: night >= 2 ? (18 + rng() * 24) : Infinity,
+    signalStormUntil: 0,
+    nextStormAt: night >= 3 && night <= 6 ? (54 + rng() * 34) : Infinity,
 
     // Power & office hardware
     power: startPower,
@@ -358,6 +365,8 @@ export function turnAround(run) {
   run.lastStandStation = nextStation;
   run.leftLight = false;
   run.rightLight = false;
+  // Center look cleanly onto Back Prep Counter or Front Center Pass-Through!
+  run.lookX = 0;
 
   // If the Duck Suit is standing at the destination station, sputter flashlight off so player gets fair visual reaction!
   if (run.duck?.active && run.duck.station === nextStation && run.flashlightOn) {
@@ -366,6 +375,26 @@ export function turnAround(run) {
 
   emit(run, 'whip_turn', { to: nextStation });
   return true;
+}
+
+export function setListening(run, active) {
+  if (!run || run.state !== 'playing' || run.powerOutage || run.monitorOpen || run.viewState === 'under_desk') {
+    if (run) run.listening = false;
+    return false;
+  }
+  const next = Boolean(active);
+  if (run.listening === next) return true;
+  run.listening = next;
+  if (next) {
+    run.listenScanTimer = 0.22;
+  }
+  emit(run, 'listen_toggle', { on: next });
+  return true;
+}
+
+export function toggleListening(run) {
+  if (!run) return false;
+  return setListening(run, !run.listening);
 }
 
 export function setUnderDesk(run, hidden) {
@@ -377,6 +406,7 @@ export function setUnderDesk(run, hidden) {
     }
     run.lastStandStation = run.viewState === 'back' ? 'back' : 'front';
     run.viewState = 'under_desk';
+    run.listening = false;
     run.flashlightOn = false;
     run.leftLight = false;
     run.rightLight = false;
@@ -520,10 +550,19 @@ export function toggleLeftLight(run) {
   if (run.leftLight) {
     run.rightLight = false;
     emit(run, 'light', { side: 'left', on: true });
-    if (run.animatronics.anton.room === 'left_door' && !run.animatronics.anton.sighted) {
-      run.animatronics.anton.sighted = true;
-      run.stingFlash = 0.55;
-      emit(run, 'window_sting', { who: 'anton', side: 'left' });
+    const anton = run.animatronics.anton;
+    if (anton.room === 'left_door') {
+      if (!anton.sighted) {
+        anton.sighted = true;
+        run.stingFlash = 0.55;
+        emit(run, 'window_sting', { who: 'anton', side: 'left' });
+      }
+      // FNaF-4 Audio Rule (Night 2+): Flashing a poised stalker at an OPEN shutter accelerates breach!
+      if (run.night >= 2 && !run.leftDoor && run.training === 'done' && anton.timer < 2.6) {
+        anton.timer = Math.min(anton.timer, 1.35);
+        run.stingFlash = Math.max(run.stingFlash, 0.72);
+        emit(run, 'danger_stinger', { who: 'anton', side: 'left' });
+      }
     }
   } else {
     emit(run, 'light', { side: 'left', on: false });
@@ -541,10 +580,18 @@ export function toggleRightLight(run) {
   if (run.rightLight) {
     run.leftLight = false;
     emit(run, 'light', { side: 'right', on: true });
-    if (run.animatronics.tom.room === 'right_door' && !run.animatronics.tom.sighted) {
-      run.animatronics.tom.sighted = true;
-      run.stingFlash = 0.55;
-      emit(run, 'window_sting', { who: 'tom', side: 'right' });
+    const tom = run.animatronics.tom;
+    if (tom.room === 'right_door') {
+      if (!tom.sighted) {
+        tom.sighted = true;
+        run.stingFlash = 0.55;
+        emit(run, 'window_sting', { who: 'tom', side: 'right' });
+      }
+      if (run.night >= 2 && !run.rightDoor && tom.timer < 2.6) {
+        tom.timer = Math.min(tom.timer, 1.35);
+        run.stingFlash = Math.max(run.stingFlash, 0.72);
+        emit(run, 'danger_stinger', { who: 'tom', side: 'right' });
+      }
     } else if (run.animatronics.torge.room === '4B' && !run.animatronics.torge.sighted && run.rng() < 0.35) {
       run.animatronics.torge.sighted = true;
       emit(run, 'torge_laugh', { close: true, distance: 0 });
@@ -584,6 +631,7 @@ export function toggleMonitor(run) {
   run.monitorOpen = !run.monitorOpen;
   run.monitorFlash = 1.0;
   if (run.monitorOpen) {
+    run.listening = false;
     run.leftLight = false;
     run.rightLight = false;
     run.flashlightOn = false;
@@ -602,7 +650,7 @@ export function toggleMonitor(run) {
 
     if (run.goldenPoster && !run.goldenActive) {
       spawnDuckAnomaly(run, 'front');
-      run.hallucination = { text: 'KEIN LICHT', timer: 0.75 };
+      run.hallucination = { text: 'KEIN LICHT', image: 'duck', timer: 0.75 };
     }
   }
   return true;
@@ -806,6 +854,7 @@ export function advance(run, input = {}, dt = STEP) {
   if (run.duckAnim < targetDuck) run.duckAnim = Math.min(targetDuck, run.duckAnim + duckStep);
   else if (run.duckAnim > targetDuck) run.duckAnim = Math.max(targetDuck, run.duckAnim - duckStep);
 
+  run.listenAnim = (run.listenAnim ?? 0) + ((run.listening ? 1 : 0) - (run.listenAnim ?? 0)) * Math.min(1, dt * 10);
   run.breakerAnim += ((run.breakerTripped ? 0 : 1) - run.breakerAnim) * Math.min(1, dt * 12);
 
   // Under-Desk Breath Meter
@@ -865,6 +914,7 @@ export function advance(run, input = {}, dt = STEP) {
   run.monitorAnim += ((run.monitorOpen ? 1 : 0) - run.monitorAnim) * Math.min(1, dt * 14 * servoMult);
   run.monitorFlash = Math.max(0, run.monitorFlash - dt * 5.2);
   run.irFlash = Math.max(0, (run.irFlash || 0) - dt * 3.8);
+  run.lightningFlash = Math.max(0, (run.lightningFlash || 0) - dt * 2.4);
   run.camPan = Math.sin(run.time * 0.42);
 
   const targetCurtain = [0, 0.38, 0.78, 1.18][run.animatronics.hauke.stage] ?? 0;
@@ -913,7 +963,6 @@ export function advance(run, input = {}, dt = STEP) {
       // Enter 06:00 ÜBERSTUNDEN (Nachschicht) until remaining orders are bagged!
       run.overtime = true;
       run.ai.torge = clamp((run.ai.torge || 0) + 4, 4, 20);
-      // Grace period: extend the open ticket so the overtime alarm does not feel cheap
       if (run.orders?.active) run.orders.active.deadline += 6;
       if (run.orders && !run.orders.active) {
         spawnNewOrderTicket(run);
@@ -933,6 +982,19 @@ export function advance(run, input = {}, dt = STEP) {
 
   stepPhoneCall(run);
 
+  // Storm Lightning & Night 3+ Electromagnetic Blind-Audio Signal Surges
+  if (run.time >= (run.nextLightningAt ?? Infinity)) {
+    run.lightningFlash = 1.0;
+    run.nextLightningAt = run.time + 22 + run.rng() * 32;
+    emit(run, 'thunder', { pan: (run.rng() - 0.5) * 1.1 });
+  }
+  if (run.time >= (run.nextStormAt ?? Infinity) && !run.powerOutage) {
+    run.signalStormUntil = run.time + 10.5 + run.rng() * 3.0;
+    run.nextStormAt = run.time + 72 + run.rng() * 38;
+    run.lightningFlash = Math.max(run.lightningFlash, 0.9);
+    emit(run, 'signal_storm_start');
+  }
+
   if (run.powerOutage) {
     stepPowerOutage(run, dt);
     return run;
@@ -951,6 +1013,7 @@ export function advance(run, input = {}, dt = STEP) {
     run.leftLight = false;
     run.rightLight = false;
     run.flashlightOn = false;
+    run.listening = false;
     run.monitorOpen = false;
     endAntonVideo(run, false);
     run.goldenActive = false;
@@ -975,6 +1038,22 @@ export function advance(run, input = {}, dt = STEP) {
   const prepNoise = run.orders?.prepNoise ?? 0;
   run.roomNoise = clamp(Math.max(ventNoise, prepNoise), 0, 1);
 
+  // Pure-Sound Listening Mode ('LAUSCHEN') Proximity Scan:
+  // Cutting the fan sharpens directional audio for Torge in the center pass-through & Duck behind you!
+  if (run.listening && !run.monitorOpen) {
+    run.listenScanTimer = (run.listenScanTimer ?? 0.35) - dt;
+    if (run.listenScanTimer <= 0) {
+      run.listenScanTimer = 1.45;
+      const torgeRoom = run.animatronics.torge.room;
+      if (torgeRoom === 'center_near' || torgeRoom === 'center_mid') {
+        emit(run, 'torge_scrape', { close: torgeRoom === 'center_near', loud: true });
+      }
+      if (run.duck?.active && run.duck.station !== run.viewState) {
+        emit(run, 'duck_rustle', { rear: true, loud: true });
+      }
+    }
+  }
+
   // Kitchen Audio-Only clatter when Tom or Torge is in CAM 6
   const tomInKitchen = run.animatronics.tom.room === '6';
   const torgeInKitchen = run.animatronics.torge.room === '6';
@@ -984,7 +1063,7 @@ export function advance(run, input = {}, dt = STEP) {
       run.kitchenAudioTimer = 1.9 + run.rng() * 2.2;
       run.kitchenNoisePulse = 1.0;
       const watchingKitchen = run.monitorOpen && run.activeCam === '6';
-      emit(run, tomInKitchen ? 'kitchen_clatter' : 'torge_jingle_distant', { loud: watchingKitchen });
+      emit(run, tomInKitchen ? 'kitchen_clatter' : 'torge_jingle_distant', { loud: watchingKitchen || run.listening });
     }
   }
 
@@ -1005,7 +1084,7 @@ export function advance(run, input = {}, dt = STEP) {
     run.haukeHumTimer -= dt;
     if (run.haukeHumTimer <= 0) {
       run.haukeHumTimer = 14 + run.rng() * 12;
-      emit(run, 'hauke_hum', { loud: run.monitorOpen && run.activeCam === '1C' });
+      emit(run, 'hauke_hum', { loud: (run.monitorOpen && run.activeCam === '1C') || run.listening });
     }
   }
 
@@ -1026,10 +1105,12 @@ export function advance(run, input = {}, dt = STEP) {
       || run.animatronics.tom.room === 'back_hatch'
       || run.animatronics.torge.room === 'center_near';
     emit(run, 'ambience', { tense: nearThreat, cam: run.monitorOpen ? run.activeCam : undefined });
-    if (nearThreat && run.rng() < 0.18 && !run.hallucination) {
+    if (nearThreat && run.rng() < 0.22 && !run.hallucination) {
+      const pick = HALLUCINATIONS[Math.floor(run.rng() * HALLUCINATIONS.length)];
       run.hallucination = {
-        text: HALLUCINATIONS[Math.floor(run.rng() * HALLUCINATIONS.length)],
-        timer: 0.18,
+        text: typeof pick === 'string' ? pick : pick.text,
+        image: typeof pick === 'string' ? null : (pick.image || null),
+        timer: 0.16,
       };
     }
   }

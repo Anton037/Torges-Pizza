@@ -52,6 +52,54 @@ export class BufferGeometry {
     this.setAttribute('normal', new BufferAttribute(normals, 3));
   }
 
+  computeSmoothNormals() {
+    const { array: positions } = this.attributes.position;
+    const normals = new Float32Array(positions.length);
+    const accum = new Map();
+    const ab = vec3.create();
+    const ac = vec3.create();
+    const face = vec3.create();
+
+    const keyOf = (i) => (
+      `${Math.round(positions[i] * 2000)},${Math.round(positions[i + 1] * 2000)},${Math.round(positions[i + 2] * 2000)}`
+    );
+
+    for (let offset = 0; offset < positions.length; offset += 9) {
+      for (let axis = 0; axis < 3; axis++) {
+        ab[axis] = positions[offset + 3 + axis] - positions[offset + axis];
+        ac[axis] = positions[offset + 6 + axis] - positions[offset + axis];
+      }
+      vec3.cross(face, ab, ac);
+      for (let v = 0; v < 3; v++) {
+        const idx = offset + v * 3;
+        const k = keyOf(idx);
+        let sum = accum.get(k);
+        if (!sum) {
+          sum = [0, 0, 0];
+          accum.set(k, sum);
+        }
+        sum[0] += face[0];
+        sum[1] += face[1];
+        sum[2] += face[2];
+      }
+    }
+
+    for (let i = 0; i < positions.length; i += 3) {
+      const sum = accum.get(keyOf(i));
+      const len = sum ? Math.hypot(sum[0], sum[1], sum[2]) : 0;
+      if (len > 1e-6) {
+        normals[i] = sum[0] / len;
+        normals[i + 1] = sum[1] / len;
+        normals[i + 2] = sum[2] / len;
+      } else {
+        normals[i] = 0;
+        normals[i + 1] = 1;
+        normals[i + 2] = 0;
+      }
+    }
+    this.setAttribute('normal', new BufferAttribute(normals, 3));
+  }
+
   applyMatrix4(matrix) {
     const normalMatrix = mat3.normalFromMat4(mat3.create(), matrix);
     const point = vec3.create();
@@ -109,10 +157,11 @@ function mesh() {
       this.triangle(a, b, c, [uv[0], uv[1], uv[2]]);
       this.triangle(a, c, d, [uv[0], uv[2], uv[3]]);
     },
-    finish(geometry) {
+    finish(geometry, smooth = false) {
       geometry.setAttribute('position', new Float32BufferAttribute(points, 3));
       geometry.setAttribute('uv', new Float32BufferAttribute(texcoords, 2));
-      geometry.computeVertexNormals();
+      if (smooth) geometry.computeSmoothNormals();
+      else geometry.computeVertexNormals();
     },
   };
 }
@@ -133,7 +182,7 @@ export class BoxGeometry extends BufferGeometry {
 }
 
 export class CylinderGeometry extends BufferGeometry {
-  constructor(top, bottom, height, sides) {
+  constructor(top, bottom, height, sides, openEnded = false) {
     super();
     const b = mesh();
     const point = (i, r, y) => [Math.sin(i * Math.PI * 2 / sides) * r, y, Math.cos(i * Math.PI * 2 / sides) * r];
@@ -142,15 +191,15 @@ export class CylinderGeometry extends BufferGeometry {
       const a = point(i, bottom, -height / 2), c = point(i + 1, top, height / 2);
       const next = point(i + 1, bottom, -height / 2), upper = point(i, top, height / 2);
       b.quad(a, next, c, upper, [[u,0], [v,0], [v,1], [u,1]]);
-      if (bottom) b.triangle([0, -height / 2, 0], next, a);
-      if (top) b.triangle([0, height / 2, 0], upper, c);
+      if (!openEnded && bottom) b.triangle([0, -height / 2, 0], next, a);
+      if (!openEnded && top) b.triangle([0, height / 2, 0], upper, c);
     }
-    b.finish(this);
+    b.finish(this, openEnded);
   }
 }
 
 export class ConeGeometry extends CylinderGeometry {
-  constructor(radius, height, sides) { super(0, radius, height, sides); }
+  constructor(radius, height, sides, openEnded = false) { super(0, radius, height, sides, openEnded); }
 }
 
 function surface(geometry, columns, rows, point) {

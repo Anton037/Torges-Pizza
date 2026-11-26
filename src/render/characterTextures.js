@@ -2,36 +2,7 @@ import * as GL from './webgl/index.js';
 import { getFaceOverrideImage } from './overrides.js';
 import { randomFrom, TAU } from './primitives.js';
 
-const BAYER_4X4 = [
-  [0, 8, 2, 10],
-  [12, 4, 14, 6],
-  [3, 11, 1, 9],
-  [15, 7, 13, 5],
-];
-
-function quantizePsxCanvas(ctx, w, h, levels = 26, ditherStrength = 9) {
-  let imgData;
-  try {
-    imgData = ctx.getImageData(0, 0, w, h);
-  } catch {
-    return;
-  }
-  const d = imgData.data;
-  const step = 255 / levels;
-  for (let y = 0; y < h; y++) {
-    const row = BAYER_4X4[y & 3];
-    for (let x = 0; x < w; x++) {
-      const idx = (y * w + x) * 4;
-      const bayer = (row[x & 3] / 16 - 0.5) * ditherStrength;
-      d[idx] = Math.max(0, Math.min(255, Math.round((d[idx] + bayer) / step) * step));
-      d[idx + 1] = Math.max(0, Math.min(255, Math.round((d[idx + 1] + bayer) / step) * step));
-      d[idx + 2] = Math.max(0, Math.min(255, Math.round((d[idx + 2] + bayer) / step) * step));
-    }
-  }
-  ctx.putImageData(imgData, 0, 0);
-}
-
-export function makePsxTexture(w, h, drawFn, { quantize = true, nearest = true } = {}) {
+function makeHighResTexture(w, h, drawFn, { nearest = false } = {}) {
   if (typeof document === 'undefined' || typeof document.createElement !== 'function') {
     return new GL.Texture();
   }
@@ -40,326 +11,304 @@ export function makePsxTexture(w, h, drawFn, { quantize = true, nearest = true }
   canvas.height = h;
   const ctx = canvas.getContext('2d');
   drawFn(ctx, w, h);
-  if (quantize) quantizePsxCanvas(ctx, w, h);
 
   const tex = new GL.CanvasTexture(canvas);
   tex.colorSpace = GL.SRGBColorSpace;
   tex.magFilter = nearest ? GL.NearestFilter : GL.LinearFilter;
   tex.minFilter = nearest ? GL.NearestFilter : GL.LinearMipmapLinearFilter;
   tex.generateMipmaps = !nearest;
+  tex.anisotropy = 4;
   return tex;
 }
 
+export const makePsxTexture = makeHighResTexture;
+
 /**
- * Gritty 128x128 / 256x256 PS1/VHS Human Face UV CanvasTexture:
- * - Skin pores, 3 AM sweat highlights, dark under-eye bags, stubble, creases.
- * - Seamlessly composites user face overrides from `public/overrides.json` when configured!
+ * Loads our bespoke 384x384 WebP VHS-horror face texture into a CanvasTexture
+ * (with procedural dark skin/plush underlayer ready synchronously and user overrides honored on top).
  */
 export function characterFaceTexture(charId) {
   const tones = {
-    torge: { base: '#b98f73', shadow: '#72513d', bag: 'rgba(42,24,30,0.62)', stubble: true },
-    anton: { base: '#b69783', shadow: '#6d5548', bag: 'rgba(34,24,46,0.78)', stubble: false, uplight: true },
-    tom: { base: '#be9578', shadow: '#785842', bag: 'rgba(48,30,32,0.55)', stubble: true },
-    hauke: { base: '#b48a6e', shadow: '#684936', bag: 'rgba(38,24,24,0.68)', stubble: true, heavyBrow: true },
-    duck: { base: '#9e7c20', shadow: '#543e0c', bag: 'rgba(18,14,8,0.75)', mascot: true },
-  }[charId] || { base: '#b89074', shadow: '#70503c', bag: 'rgba(40,24,28,0.6)' };
+    torge: { base: '#8c6d58', shadow: '#2e2018', bag: 'rgba(20,10,14,0.72)' },
+    anton: { base: '#708488', shadow: '#1c262a', bag: 'rgba(12,16,24,0.82)', uplight: true },
+    tom: { base: '#8c6b54', shadow: '#302116', bag: 'rgba(28,14,16,0.72)' },
+    hauke: { base: '#7d5e48', shadow: '#261a12', bag: 'rgba(18,12,12,0.78)' },
+    duck: { base: '#8a6c1c', shadow: '#382a08', bag: 'rgba(8,6,4,0.88)', mascot: true },
+  }[charId] || { base: '#846652', shadow: '#2c1e16', bag: 'rgba(20,12,14,0.72)' };
 
-  return makePsxTexture(256, 256, (ctx, w, h) => {
+  const tex = makeHighResTexture(384, 384, (ctx, w, h) => {
     const rng = randomFrom(charId.charCodeAt(0) * 97 + 31);
-
-    // Base shaded skin or matted yellow mascot cloth
-    const g = ctx.createRadialGradient(w * 0.5, h * 0.52, 18, w * 0.5, h * 0.5, w * 0.65);
+    const g = ctx.createRadialGradient(w * 0.5, h * 0.5, 22, w * 0.5, h * 0.5, w * 0.62);
     g.addColorStop(0, tones.base);
     g.addColorStop(1, tones.shadow);
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, w, h);
 
-    // Optional drop-in face photo override from public/overrides.json
-    const overrideImg = getFaceOverrideImage(charId);
-    if (overrideImg) {
-      ctx.save();
-      ctx.globalAlpha = 0.9;
-      ctx.drawImage(overrideImg, 36, 36, w - 72, h - 72);
-      ctx.restore();
-    }
-
-    if (tones.mascot) {
-      // Matted filthy yellow mascot plush seams + oil & mold stains
-      for (let i = 0; i < 480; i++) {
-        ctx.fillStyle = rng() > 0.5 ? 'rgba(34,24,8,0.24)' : 'rgba(210,175,65,0.12)';
-        ctx.fillRect(rng() * w, rng() * h, 2 + rng() * 5, 2 + rng() * 5);
-      }
-      ctx.strokeStyle = 'rgba(28,18,8,0.72)';
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.moveTo(w * 0.5, 0);
-      ctx.lineTo(w * 0.5, h);
-      ctx.stroke();
-      for (let y = 12; y < h; y += 18) {
-        ctx.beginPath();
-        ctx.moveTo(w * 0.5 - 7, y);
-        ctx.lineTo(w * 0.5 + 7, y + 4);
-        ctx.stroke();
-      }
-      return;
-    }
-
-    // Skin pores & gritty VHS noise
     for (let i = 0; i < 650; i++) {
-      ctx.fillStyle = rng() > 0.52 ? 'rgba(35,18,12,0.14)' : 'rgba(245,218,195,0.08)';
-      ctx.fillRect(rng() * w, rng() * h, 2, 2);
+      ctx.fillStyle = rng() > 0.5 ? 'rgba(18,12,8,0.18)' : 'rgba(235,212,190,0.06)';
+      ctx.fillRect(rng() * w, rng() * h, 2 + rng() * 3, 2 + rng() * 3);
     }
 
-    // Jaw/chin 5-o'clock stubble
-    if (tones.stubble) {
-      for (let i = 0; i < 520; i++) {
-        const sx = 54 + rng() * (w - 108);
-        const sy = h * 0.56 + rng() * (h * 0.36);
-        ctx.fillStyle = 'rgba(28,22,20,0.28)';
-        ctx.fillRect(sx, sy, 2, 2);
-      }
-    }
-
-    // Recessed eye socket shadows & sleepless dark under-eye bags
     ctx.fillStyle = tones.bag;
     ctx.beginPath();
-    ctx.ellipse(w * 0.36, h * 0.42, 24, 16, -0.08, 0, TAU);
-    ctx.ellipse(w * 0.64, h * 0.42, 24, 16, 0.08, 0, TAU);
+    ctx.ellipse(w * 0.35, h * 0.42, 34, 22, -0.06, 0, TAU);
+    ctx.ellipse(w * 0.65, h * 0.42, 34, 22, 0.06, 0, TAU);
     ctx.fill();
 
-    // Nose bridge shadow & nasolabial folds
-    ctx.strokeStyle = 'rgba(46,24,18,0.48)';
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.moveTo(w * 0.46, h * 0.40);
-    ctx.lineTo(w * 0.44, h * 0.58);
-    ctx.moveTo(w * 0.54, h * 0.40);
-    ctx.lineTo(w * 0.56, h * 0.58);
-    // Nasolabial creases
-    ctx.moveTo(w * 0.40, h * 0.58);
-    ctx.lineTo(w * 0.34, h * 0.72);
-    ctx.moveTo(w * 0.60, h * 0.58);
-    ctx.lineTo(w * 0.66, h * 0.72);
-    ctx.stroke();
-
-    // Forehead & nose bridge 3 AM sweat specular sheen
-    ctx.fillStyle = tones.uplight ? 'rgba(110,235,220,0.16)' : 'rgba(255,236,214,0.14)';
-    ctx.fillRect(w * 0.48, h * 0.42, 8, 34);
-    ctx.beginPath();
-    ctx.ellipse(w * 0.5, h * 0.25, 38, 10, 0, 0, TAU);
-    ctx.fill();
+    const overrideImg = getFaceOverrideImage(charId);
+    if (overrideImg) {
+      ctx.drawImage(overrideImg, 24, 24, w - 48, h - 48);
+    }
   });
+
+  // Asynchronously composite our bespoke high-resolution horror face WebP asset when running in browser
+  if (typeof Image !== 'undefined' && tex.image?.getContext) {
+    const overrideImg = getFaceOverrideImage(charId);
+    if (!overrideImg) {
+      const img = new Image();
+      img.decoding = 'async';
+      img.onload = () => {
+        const ctx = tex.image.getContext('2d');
+        if (!ctx) return;
+        const w = tex.image.width;
+        const h = tex.image.height;
+        ctx.drawImage(img, 0, 0, w, h);
+        tex.needsUpdate = true;
+      };
+      img.src = `./assets/faces/${charId}.webp`;
+    }
+  }
+
+  return tex;
 }
 
 export function torgeJacketTexture() {
-  return makePsxTexture(256, 256, (ctx, w, h) => {
+  return makeHighResTexture(384, 384, (ctx, w, h) => {
     const rng = randomFrom(101);
-    // Stained dark-crimson double-breasted chef jacket
-    ctx.fillStyle = '#5e141c';
+    // Dark grime-stained burgundy/olive night-shift chef work jacket + dark apron straps
+    const g = ctx.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, '#3e1016');
+    g.addColorStop(0.55, '#2b0b10');
+    g.addColorStop(1, '#18080a');
+    ctx.fillStyle = g;
     ctx.fillRect(0, 0, w, h);
 
-    // Cloth folds
-    for (let i = 0; i < 42; i++) {
-      ctx.strokeStyle = i % 2 === 0 ? 'rgba(18,4,8,0.36)' : 'rgba(148,44,54,0.18)';
-      ctx.lineWidth = 3 + rng() * 4;
+    // Subtle fabric weave & heavy cloth folds
+    for (let i = 0; i < 85; i++) {
+      ctx.strokeStyle = i % 2 === 0 ? 'rgba(8,2,4,0.42)' : 'rgba(130,42,48,0.14)';
+      ctx.lineWidth = 2 + rng() * 5;
       ctx.beginPath();
       const y = rng() * h;
       ctx.moveTo(rng() * w, y);
-      ctx.lineTo(rng() * w, y + (rng() - 0.5) * 35);
+      ctx.lineTo(rng() * w, y + (rng() - 0.5) * 48);
       ctx.stroke();
     }
 
-    // Wrinkled sweat-stained white undershirt V-neck at top
-    ctx.fillStyle = '#cfc6b4';
+    // Sweat-stained dark undershirt V-neck
+    ctx.fillStyle = '#8b8378';
     ctx.beginPath();
-    ctx.moveTo(w * 0.36, 0);
-    ctx.lineTo(w * 0.64, 0);
-    ctx.lineTo(w * 0.5, 58);
+    ctx.moveTo(w * 0.39, 0);
+    ctx.lineTo(w * 0.61, 0);
+    ctx.lineTo(w * 0.5, 68);
     ctx.closePath();
     ctx.fill();
 
-    // Double-breasted overlap seam & tarnished brass buttons
-    ctx.strokeStyle = '#24070b';
-    ctx.lineWidth = 4;
-    ctx.strokeRect(w * 0.30, 52, w * 0.40, h - 56);
-    ctx.fillStyle = '#8c6c32';
-    for (const by of [76, 118, 160, 202]) {
+    // Heavy stained dark butcher apron & vertical straps
+    ctx.fillStyle = '#14171a';
+    ctx.fillRect(w * 0.28, 72, w * 0.44, h - 72);
+    ctx.fillRect(w * 0.30, 0, 14, 82);
+    ctx.fillRect(w * 0.70 - 14, 0, 14, 82);
+
+    // Double-breasted tarnished brass snaps visible on sides
+    ctx.fillStyle = '#7e602c';
+    for (const by of [96, 152, 208, 264]) {
       ctx.beginPath();
-      ctx.arc(w * 0.36, by, 5, 0, TAU);
-      ctx.arc(w * 0.64, by, 5, 0, TAU);
+      ctx.arc(w * 0.23, by, 5, 0, TAU);
+      ctx.arc(w * 0.77, by, 5, 0, TAU);
       ctx.fill();
     }
 
-    // Dark fryer oil & sauce stains
-    for (let i = 0; i < 28; i++) {
-      ctx.fillStyle = 'rgba(16,8,4,0.42)';
+    // Deep fryer oil & dried sauce splatters across apron
+    for (let i = 0; i < 48; i++) {
+      ctx.fillStyle = rng() > 0.3 ? 'rgba(8,6,4,0.52)' : 'rgba(72,22,12,0.34)';
       ctx.beginPath();
-      ctx.arc(40 + rng() * (w - 80), 70 + rng() * (h - 90), 4 + rng() * 14, 0, TAU);
+      ctx.arc(48 + rng() * (w - 96), 80 + rng() * (h - 90), 4 + rng() * 18, 0, TAU);
       ctx.fill();
     }
   });
 }
 
 export function antonOutfitTexture() {
-  return makePsxTexture(256, 256, (ctx, w, h) => {
+  return makeHighResTexture(384, 384, (ctx, w, h) => {
     const rng = randomFrom(202);
-    // Faded washed-out charcoal black tee
-    ctx.fillStyle = '#181a20';
+    // Dark damp charcoal waffle-knit long-sleeve & faded print
+    ctx.fillStyle = '#14171c';
     ctx.fillRect(0, 0, w, h);
 
-    for (let i = 0; i < 38; i++) {
-      ctx.strokeStyle = 'rgba(42,46,56,0.28)';
-      ctx.lineWidth = 2 + rng() * 3;
-      ctx.beginPath();
-      ctx.moveTo(0, rng() * h);
-      ctx.lineTo(w, rng() * h);
-      ctx.stroke();
-    }
+    // Waffle-knit subtle grid
+    ctx.fillStyle = 'rgba(34,42,50,0.30)';
+    for (let y = 0; y < h; y += 6) ctx.fillRect(0, y, w, 2);
+    for (let x = 0; x < w; x += 6) ctx.fillRect(x, 0, 2, h);
+
+    // Subtle cold cyan bounce light from smartphone onto chest center
+    const glow = ctx.createRadialGradient(w * 0.5, h * 0.42, 8, w * 0.5, h * 0.42, 130);
+    glow.addColorStop(0, 'rgba(86, 224, 210, 0.22)');
+    glow.addColorStop(1, 'rgba(20, 23, 28, 0.0)');
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, w, h);
 
     // Cracked faded lime graphic print
-    ctx.strokeStyle = 'rgba(158,188,52,0.58)';
+    ctx.strokeStyle = 'rgba(136,168,52,0.44)';
     ctx.lineWidth = 3;
-    ctx.strokeRect(66, 74, w - 132, 84);
-    ctx.fillStyle = 'rgba(168,198,58,0.68)';
-    ctx.font = 'bold 28px monospace';
+    ctx.strokeRect(104, 118, w - 208, 96);
+    ctx.fillStyle = 'rgba(150,182,62,0.52)';
+    ctx.font = 'bold 30px monospace';
     ctx.textAlign = 'center';
-    ctx.fillText('NO SIGNAL', w * 0.5, 116);
-    ctx.font = 'bold 14px monospace';
-    ctx.fillText('03:14 // WEST', w * 0.5, 142);
+    ctx.fillText('NO SIGNAL', w * 0.5, 166);
+    ctx.font = 'bold 15px monospace';
+    ctx.fillText('03:14 // WEST', w * 0.5, 198);
 
-    // Cracks across screenprint
-    ctx.strokeStyle = '#181a20';
-    ctx.lineWidth = 2;
-    for (let i = 0; i < 16; i++) {
+    for (let i = 0; i < 24; i++) {
+      ctx.strokeStyle = '#14171c';
+      ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.moveTo(64 + rng() * 128, 70 + rng() * 90);
-      ctx.lineTo(64 + rng() * 128, 70 + rng() * 90);
+      ctx.moveTo(96 + rng() * 192, 110 + rng() * 110);
+      ctx.lineTo(96 + rng() * 192, 110 + rng() * 110);
       ctx.stroke();
     }
   });
 }
 
 export function antonPhoneGlowTexture() {
-  return makePsxTexture(128, 224, (ctx, w, h) => {
-    ctx.fillStyle = '#071c22';
+  return makeHighResTexture(160, 256, (ctx, w, h) => {
+    ctx.fillStyle = '#041217';
     ctx.fillRect(0, 0, w, h);
-    ctx.fillStyle = '#4de8d2';
-    ctx.fillRect(8, 12, w - 16, 26);
+    ctx.fillStyle = '#52f0dc';
+    ctx.fillRect(10, 14, w - 20, 32);
     ctx.fillStyle = '#041216';
-    ctx.font = 'bold 13px monospace';
+    ctx.font = 'bold 15px monospace';
     ctx.textAlign = 'center';
-    ctx.fillText('03:14', w * 0.5, 30);
+    ctx.fillText('ANRUF 03:14', w * 0.5, 35);
 
-    // Cold blue-green map grid + cracked glass lines
-    ctx.strokeStyle = '#26948c';
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.moveTo(14, 58); ctx.lineTo(108, 134); ctx.lineTo(28, 188);
-    ctx.moveTo(98, 52); ctx.lineTo(22, 152);
-    ctx.stroke();
+    ctx.fillStyle = '#0c2a32';
+    ctx.fillRect(16, 60, w - 32, 136);
+    ctx.fillStyle = '#8ef8ea';
+    ctx.font = 'bold 14px monospace';
+    ctx.fillText('BIST DU', w * 0.5, 116);
+    ctx.fillText('NOCH WACH?', w * 0.5, 138);
 
-    ctx.strokeStyle = 'rgba(215,255,250,0.65)';
+    // Cracked screen glass fracture lines
+    ctx.strokeStyle = 'rgba(215, 255, 250, 0.55)';
     ctx.lineWidth = 1.5;
     ctx.beginPath();
-    ctx.moveTo(0, 44); ctx.lineTo(74, 112); ctx.lineTo(128, 96);
-    ctx.moveTo(74, 112); ctx.lineTo(48, 224);
+    ctx.moveTo(14, 52); ctx.lineTo(86, 130); ctx.lineTo(144, 198);
+    ctx.moveTo(86, 130); ctx.lineTo(30, 210);
+    ctx.moveTo(86, 130); ctx.lineTo(142, 82);
     ctx.stroke();
+
+    ctx.fillStyle = '#2ad882';
+    ctx.beginPath(); ctx.arc(46, 224, 16, 0, TAU); ctx.fill();
+    ctx.fillStyle = '#d83848';
+    ctx.beginPath(); ctx.arc(w - 46, 224, 16, 0, TAU); ctx.fill();
   });
 }
 
 export function tomSurfTeeTexture() {
-  return makePsxTexture(256, 256, (ctx, w, h) => {
+  return makeHighResTexture(384, 384, (ctx, w, h) => {
     const rng = randomFrom(303);
-    // Wrinkled, sweat-stained faded pink Surf-Miami thrift tee (no bib!)
-    const g = ctx.createLinearGradient(0, 0, 0, h);
-    g.addColorStop(0, '#9e626e');
-    g.addColorStop(0.6, '#8f6858');
-    g.addColorStop(1, '#3d5e62');
-    ctx.fillStyle = g;
+    // Grimy open zip hoodie over stained faded grey/dusty-rose tee
+    ctx.fillStyle = '#2d2926';
     ctx.fillRect(0, 0, w, h);
 
-    // Faded sun & palm graphic
-    ctx.fillStyle = 'rgba(214,178,96,0.45)';
-    ctx.beginPath();
-    ctx.arc(w * 0.5, 112, 36, 0, TAU);
-    ctx.fill();
-    ctx.fillStyle = 'rgba(24,20,26,0.62)';
-    ctx.font = 'bold 18px monospace';
-    ctx.textAlign = 'center';
-    ctx.fillText('SURF MIAMI', w * 0.5, 164);
+    // Inner faded tee visible down center zipper gap
+    ctx.fillStyle = '#5e464a';
+    ctx.fillRect(w * 0.34, 0, w * 0.32, h);
 
-    // Dark backpack shoulder-strap wear marks & grease smudges
-    ctx.fillStyle = 'rgba(22,16,14,0.48)';
-    ctx.fillRect(54, 0, 18, h);
-    ctx.fillRect(w - 72, 0, 18, h);
-    for (let i = 0; i < 36; i++) {
-      ctx.fillStyle = 'rgba(24,16,12,0.28)';
-      ctx.fillRect(rng() * w, rng() * h, 4 + rng() * 14, 3 + rng() * 8);
+    // Zipper teeth
+    ctx.strokeStyle = '#6c727a';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(w * 0.34, 0); ctx.lineTo(w * 0.34, h);
+    ctx.moveTo(w * 0.66, 0); ctx.lineTo(w * 0.66, h);
+    ctx.stroke();
+
+    // Worn backpack straps across shoulders
+    ctx.fillStyle = '#181412';
+    ctx.fillRect(w * 0.22, 0, 22, h);
+    ctx.fillRect(w * 0.78 - 22, 0, 22, h);
+
+    // Dirt & damp alleyway rain stains
+    for (let i = 0; i < 65; i++) {
+      ctx.fillStyle = 'rgba(14,10,8,0.34)';
+      ctx.beginPath();
+      ctx.arc(rng() * w, rng() * h, 4 + rng() * 18, 0, TAU);
+      ctx.fill();
     }
   });
 }
 
 export function haukeRingerTeeTexture() {
-  return makePsxTexture(256, 256, (ctx, w, h) => {
+  return makeHighResTexture(384, 384, (ctx, w, h) => {
     const rng = randomFrom(404);
-    // Stretched heavy off-white cotton tee with forest-green collar
-    ctx.fillStyle = '#c8c4ba';
+    // Sweat-darkened heavy industrial grey-white work shirt with dark green collar
+    ctx.fillStyle = '#7c7a74';
     ctx.fillRect(0, 0, w, h);
 
-    // Sweat & grime shading
-    const sweat = ctx.createRadialGradient(w * 0.5, 42, 10, w * 0.5, 92, 110);
-    sweat.addColorStop(0, 'rgba(72,66,54,0.42)');
-    sweat.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.fillStyle = sweat;
-    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = '#143224';
+    ctx.fillRect(0, 0, w, 32);
 
-    // Forest-green ringer collar & sleeve cuffs
-    ctx.fillStyle = '#143b2a';
-    ctx.fillRect(0, 0, w, 28);
-
-    // Stretched chest fabric tension folds
-    for (let i = 0; i < 34; i++) {
-      ctx.strokeStyle = 'rgba(64,62,58,0.28)';
-      ctx.lineWidth = 2 + rng() * 3;
+    // Heavy crease shadows & sweat patches
+    for (let i = 0; i < 60; i++) {
+      ctx.strokeStyle = 'rgba(20,18,16,0.28)';
+      ctx.lineWidth = 3 + rng() * 6;
       ctx.beginPath();
-      const y = 36 + rng() * (h - 46);
-      ctx.moveTo(32, y);
-      ctx.lineTo(w - 32, y + (rng() - 0.5) * 18);
+      const y = 32 + rng() * (h - 32);
+      ctx.moveTo(rng() * w, y);
+      ctx.lineTo(rng() * w, y + (rng() - 0.5) * 32);
       ctx.stroke();
+    }
+    for (let i = 0; i < 32; i++) {
+      ctx.fillStyle = 'rgba(22,18,14,0.24)';
+      ctx.beginPath();
+      ctx.arc(rng() * w, 40 + rng() * (h - 48), 8 + rng() * 26, 0, TAU);
+      ctx.fill();
     }
   });
 }
 
 export function duckSuitClothTexture() {
-  return makePsxTexture(256, 256, (ctx, w, h) => {
+  return makeHighResTexture(384, 384, (ctx, w, h) => {
     const rng = randomFrom(505);
-    // Filthy, matted, grease-stained mustard-yellow mascot costume fabric
-    ctx.fillStyle = '#9c7b1e';
+    // Horrifying matted, mold-blotched, oil-soaked yellow vintage mascot plush
+    ctx.fillStyle = '#7c6218';
     ctx.fillRect(0, 0, w, h);
 
-    for (let i = 0; i < 700; i++) {
-      ctx.fillStyle = rng() > 0.46 ? 'rgba(28,20,6,0.30)' : 'rgba(186,152,48,0.18)';
-      ctx.fillRect(rng() * w, rng() * h, 2 + rng() * 6, 2 + rng() * 6);
+    for (let i = 0; i < 1200; i++) {
+      ctx.fillStyle = rng() > 0.55 ? 'rgba(26,18,4,0.28)' : 'rgba(176,144,44,0.18)';
+      ctx.fillRect(rng() * w, rng() * h, 2 + rng() * 6, 2 + rng() * 5);
     }
 
-    // Heavy black oil/mold hem stains & stitched vertical mascot seam
-    const grime = ctx.createLinearGradient(0, h * 0.65, 0, h);
-    grime.addColorStop(0, 'rgba(16,12,6,0)');
-    grime.addColorStop(1, 'rgba(16,12,6,0.72)');
-    ctx.fillStyle = grime;
-    ctx.fillRect(0, h * 0.65, w, h * 0.35);
-
-    ctx.strokeStyle = '#221808';
-    ctx.lineWidth = 3;
+    // Center stitched seam & split dark inner fabric
+    ctx.strokeStyle = '#140f04';
+    ctx.lineWidth = 5;
     ctx.beginPath();
     ctx.moveTo(w * 0.5, 0);
     ctx.lineTo(w * 0.5, h);
     ctx.stroke();
-    for (let y = 10; y < h; y += 16) {
+    ctx.lineWidth = 2.5;
+    for (let y = 12; y < h; y += 16) {
       ctx.beginPath();
-      ctx.moveTo(w * 0.5 - 8, y);
-      ctx.lineTo(w * 0.5 + 8, y + 3);
+      ctx.moveTo(w * 0.5 - 12, y);
+      ctx.lineTo(w * 0.5 + 12, y + 4);
       ctx.stroke();
+    }
+
+    // Dark oil & damp mildew patches
+    for (let i = 0; i < 38; i++) {
+      ctx.fillStyle = 'rgba(14,12,6,0.44)';
+      ctx.beginPath();
+      ctx.arc(rng() * w, rng() * h, 8 + rng() * 28, 0, TAU);
+      ctx.fill();
     }
   });
 }

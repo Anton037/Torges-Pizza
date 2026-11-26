@@ -49,6 +49,7 @@ export class Hud {
   constructor(onSelectCam) {
     this.onSelectCam = onSelectCam;
     this.audioSubtitles = false;
+    this.audioCueFlash = null;
     this.toastQueue = [];
     this.toastTimer = null;
     this.el = Object.fromEntries([
@@ -57,6 +58,7 @@ export class Hud {
       'quota-pill', 'quota-label', 'active-bon-chip', 'active-bon-text', 'active-bon-bar',
       'office-controls', 'front-controls', 'back-controls', 'under-desk-controls',
       'btn-left-door', 'btn-left-light', 'btn-right-door', 'btn-right-light',
+      'btn-listen', 'listen-label', 'btn-back-listen', 'back-listen-label',
       'btn-flashlight', 'flashlight-label', 'btn-turn-back', 'turn-back-label',
       'btn-under-desk', 'under-desk-label',
       'btn-prep-work', 'prep-work-label', 'prep-work-bar',
@@ -68,9 +70,10 @@ export class Hud {
       'cctv-tools', 'btn-cam-counter', 'cam-counter-label',
       'cctv-telemetry', 'cctv-time', 'cctv-signal', 'cctv-hint',
       'anton-call-overlay', 'anton-call-progress',
-      'kitchen-wave', 'kitchen-status', 'cctv-disrupt', 'cam-buttons', 'call-box', 'call-text', 'btn-mute-call',
+      'kitchen-wave', 'kitchen-status', 'cctv-disrupt', 'cctv-disrupt-title', 'cctv-disrupt-sub',
+      'cam-buttons', 'call-box', 'call-text', 'btn-mute-call',
       'shift-alert', 'shift-alert-title', 'shift-alert-text', 'shift-alert-timer', 'video-takeover',
-      'hallucination', 'hallucination-text',
+      'hallucination', 'hallucination-img', 'hallucination-text',
       'achievement-toast', 'achievement-toast-icon', 'achievement-toast-title',
       'title-stars', 'title-ach-count', 'title-wallet-badge', 'title-tape-count',
       'btn-continue', 'continue-night-label',
@@ -107,6 +110,46 @@ export class Hud {
 
   setAudioSubtitles(on) {
     this.audioSubtitles = Boolean(on);
+  }
+
+  noteAudioEvent(ev, run) {
+    if (!ev || !run) return;
+    if (ev.kind === 'signal_storm_start') {
+      this.audioCueFlash = {
+        until: run.time + 3.6,
+        always: true,
+        title: 'GEWITTER-STÖRUNG',
+        text: 'Kamera-Signale ausgefallen — schalte den Lüfter aus [L] und verlass dich auf dein Gehör!',
+      };
+      return;
+    }
+    if (!this.audioSubtitles) return;
+    const dir = ev.rear ? 'HINTERLUKE' : ev.side === 'left' ? 'WESTTÜR (LINKS)' : ev.side === 'right' ? 'OSTFENSTER (RECHTS)' : 'DURCHREICHE (MITTE)';
+    if (ev.kind === 'door_breath') {
+      this.audioCueFlash = {
+        until: run.time + 2.4,
+        title: `UNTERTITEL · SCHWERES ATMEN (${dir})`,
+        text: ev.rear ? '180° umdrehen [S] und Hinterluke mit [F] ableuchten.' : 'Sofort Rollladen schließen — kein blindes Flurlicht!',
+      };
+    } else if (ev.kind === 'phone_buzz') {
+      this.audioCueFlash = {
+        until: run.time + 2.2,
+        title: `UNTERTITEL · HANDY-BRUMMEN (${dir})`,
+        text: 'Anton steht vor der Westtür — Rollladen [Q] bereithalten.',
+      };
+    } else if (ev.kind === 'glass_tap') {
+      this.audioCueFlash = {
+        until: run.time + 2.2,
+        title: `UNTERTITEL · KLOPFEN AN SCHEIBE (${dir})`,
+        text: ev.rear ? 'Tom an der Hinterluke — umdrehen [S] & Lampe [F].' : 'Tom am Ostfenster — Rollladen [E] schließen.',
+      };
+    } else if (ev.kind === 'torge_scrape') {
+      this.audioCueFlash = {
+        until: run.time + 2.3,
+        title: 'UNTERTITEL · GUSSEISEN-SCHLEIFEN (MITTE)',
+        text: 'Chef Torge schleicht durch die Durchreiche — Taschenlampe [F] bereithalten.',
+      };
+    }
   }
 
   paintCustomPortraits() {
@@ -550,6 +593,8 @@ export class Hud {
 
     // Contextual 2-Station + Under-Desk Booth Controls
     const showOfficeHud = !run.monitorOpen && !out && !inJumpscare;
+    const isListening = Boolean(run.listening) && showOfficeHud && run.viewState !== 'under_desk';
+    if (ui.hud) ui.hud.classList.toggle('is-listening', isListening);
     if (ui['office-controls']) ui['office-controls'].hidden = !showOfficeHud;
 
     if (showOfficeHud) {
@@ -572,6 +617,10 @@ export class Hud {
         syncSwitch(ui['btn-right-door'], run.rightDoor, run.rightJammed);
         syncSwitch(ui['btn-right-light'], run.rightLight, run.rightJammed || run.breakerTripped);
 
+        if (ui['btn-listen']) {
+          ui['btn-listen'].setAttribute('aria-pressed', String(isListening));
+          write(ui['listen-label'], isListening ? 'STILLE' : 'LAUSCHEN');
+        }
         if (ui['btn-flashlight']) {
           ui['btn-flashlight'].setAttribute('aria-pressed', String(Boolean(run.flashlightOn)));
           ui['btn-flashlight'].disabled = flashCap <= 1;
@@ -637,6 +686,11 @@ export class Hud {
           write(ui['vent-btn-label'], venting ? 'ABLUFT ZISCHT' : `VENTIL · ${tempC}°C`);
         }
 
+        if (ui['btn-back-listen']) {
+          ui['btn-back-listen'].setAttribute('aria-pressed', String(isListening));
+          write(ui['back-listen-label'], isListening ? 'STILLE' : 'LAUSCHEN');
+        }
+
         if (ui['btn-back-flashlight']) {
           ui['btn-back-flashlight'].setAttribute('aria-pressed', String(Boolean(run.flashlightOn)));
           ui['btn-back-flashlight'].disabled = flashCap <= 1;
@@ -685,6 +739,9 @@ export class Hud {
     if (showCctv) {
       const cam = CAMERA_MAP[run.activeCam];
       const disrupted = feedIsInterrupted(run);
+      const isBlindShift = Boolean(run.modifiers?.includes('blind_shift'));
+      const stormLeft = Math.max(0, Math.ceil((run.signalStormUntil || 0) - run.time));
+      const inStorm = stormLeft > 0;
       write(ui['cctv-room-label'], cam ? `CAM ${cam.id} — ${cam.name}` : `CAM ${run.activeCam}`);
       write(ui['cctv-time'], `${getFormattedShiftTime(run)} · ${run.nightTitle}`);
       if (ui['cctv-signal']) {
@@ -692,7 +749,9 @@ export class Hud {
       }
       if (ui['cctv-hint']) {
         let hint = '';
-        if (activeBon) hint = isOrderExpress(run) ? '⚡ NEUER BON HINTEN!' : '⚠ OFFENER BON';
+        if (isBlindShift) hint = '⚡ BLIND-SCHICHT · NUR GEHÖR [L]';
+        else if (inStorm) hint = `⚡ GEWITTER-STÖRUNG (${stormLeft}s) · LAUSCHEN [L]`;
+        else if (activeBon) hint = isOrderExpress(run) ? '⚡ NEUER BON HINTEN!' : '⚠ OFFENER BON';
         else if (heat >= 75) hint = '⚠ HITZESTAU FRITTEUSE';
         else if (run.activeCam === '1C' && run.animatronics.hauke.stage === 2) hint = '⚠ BEREITSCHAFT';
         else if (run.activeCam === '1C' && run.animatronics.hauke.stage >= 3) hint = '⚠ SEKTOR LEER';
@@ -755,7 +814,21 @@ export class Hud {
         }
       }
 
-      if (ui['cctv-disrupt']) ui['cctv-disrupt'].hidden = !disrupted;
+      if (ui['cctv-disrupt']) {
+        ui['cctv-disrupt'].hidden = !disrupted;
+        if (disrupted) {
+          if (isBlindShift) {
+            write(ui['cctv-disrupt-title'], 'BLIND-SCHICHT · KAMERAS TOT');
+            write(ui['cctv-disrupt-sub'], 'NUR CAM 6 TON & LAUSCH-MODUS [L] AKTIV');
+          } else if (inStorm) {
+            write(ui['cctv-disrupt-title'], `GEWITTER-STÖRUNG (${stormLeft}s)`);
+            write(ui['cctv-disrupt-sub'], 'MONITOR SENKEN & IM DUNKELN LAUSCHEN [L]');
+          } else {
+            write(ui['cctv-disrupt-title'], 'BILDTRÄGER UNTERBROCHEN');
+            write(ui['cctv-disrupt-sub'], 'BEWEGUNG IM SEKTOR · GEGENMASSNAHME [X]');
+          }
+        }
+      }
       for (const [id, btn] of this.camButtons.entries()) {
         const pressed = String(id === run.activeCam);
         if (btn.getAttribute('aria-pressed') !== pressed) btn.setAttribute('aria-pressed', pressed);
@@ -776,14 +849,28 @@ export class Hud {
     }
 
     if (ui.hallucination) {
-      ui.hallucination.hidden = !run.hallucination || inJumpscare;
-      if (run.hallucination) write(ui['hallucination-text'], run.hallucination.text);
+      const showHal = Boolean(run.hallucination) && !inJumpscare;
+      ui.hallucination.hidden = !showHal;
+      if (showHal) {
+        write(ui['hallucination-text'], run.hallucination.text || '');
+        const imgEl = ui['hallucination-img'];
+        if (imgEl) {
+          const imgKey = run.hallucination.image;
+          if (imgKey) {
+            const targetSrc = `./assets/halluc_${imgKey}.webp`;
+            if (imgEl.getAttribute('src') !== targetSrc) imgEl.setAttribute('src', targetSrc);
+            imgEl.hidden = false;
+          } else {
+            imgEl.hidden = true;
+          }
+        }
+      }
     }
   }
 
   /**
    * Psychological Horror Discipline:
-   * Zero arcade/meme banners! Only critical physical booth emergencies (breaker trip, overtime,
+   * Zero arcade/meme banners! Only critical physical booth emergencies (breaker trip, storm outage,
    * incoming video hijack when interrupted) or opt-in Accessibility Audio Subtitles appear here.
    */
   paintShiftAlert(run) {
@@ -794,6 +881,10 @@ export class Hud {
     const east = subs && !run.rightDoor && run.animatronics.tom.room === 'right_door';
     const hatch = subs && run.animatronics.tom.room === 'back_hatch';
     const center = subs && run.animatronics.torge.room === 'center_near';
+    const cueFlash = this.audioCueFlash && this.audioCueFlash.until > run.time
+      && (this.audioCueFlash.always || subs)
+      ? this.audioCueFlash
+      : null;
 
     let title;
     let text;
@@ -813,6 +904,9 @@ export class Hud {
     } else if (sprint) {
       title = 'UNTERTITEL · SCHWERE SCHRITTE LINKS';
       text = 'Linker Rollladen [Q] schließen!';
+    } else if (cueFlash) {
+      title = cueFlash.title;
+      text = cueFlash.text;
     } else if (center) {
       title = 'UNTERTITEL · SCHLEIFEN IN DER DURCHREICHE';
       text = 'Taschenlampe [F] in den Mittelgang richten.';
@@ -820,8 +914,8 @@ export class Hud {
       title = 'UNTERTITEL · KLOPFEN AN DER HINTERLUKE';
       text = '180° umdrehen [S] und Hinterluke mit [F] ableuchten.';
     } else if (west || east) {
-      title = west ? 'UNTERTITEL · BEWEGUNG WESTTÜR' : 'UNTERTITEL · DOSENKLAPPERN OSTFENSTER';
-      text = 'Licht/Taschenlampe prüfen und Rollladen schließen.';
+      title = west ? 'UNTERTITEL · ATMEN WESTTÜR' : 'UNTERTITEL · DOSENKLAPPERN OSTFENSTER';
+      text = 'Erst lauschen [L], bei Atmen direkt Rollladen schließen.';
     } else if (run.notice?.until > run.time && (!run.notice.audioCue || subs)) {
       title = run.notice.audioCue ? 'AKUSTIK-UNTERTITEL' : 'SYSTEMHINWEIS';
       text = run.notice.text;
@@ -847,13 +941,13 @@ export class Hud {
 
   showGameOver(run) {
     const killer = CHARACTERS[run.killedBy];
-    write(this.el['gameover-kicker'], killer ? `AUFNAHME ENDE · ${killer.name.toUpperCase()}` : 'SIGNALVERLUST');
-    write(this.el['gameover-title'], 'SCHICHT ENDE');
+    write(this.el['gameover-kicker'], killer ? `SCHICHTBERICHT · VORFALL: ${killer.name.toUpperCase()}` : 'SCHICHTBERICHT · SIGNALVERLUST');
+    write(this.el['gameover-title'], 'FRISTLOS GEKÜNDIGT');
     write(this.el['gameover-line'], run.deathLine || killer?.deathLine || 'Die Überwachungskabine wurde nicht bis 06:00 Uhr gehalten.');
     write(this.el['gameover-hint'], RETRY_HINTS[run.jumpscare?.cause] ?? RETRY_HINTS[run.killedBy] ?? '');
     write(
       this.el['gameover-meta'],
-      `${run.nightTitle} · ${getHourLabel(run)} · Strom ${Math.ceil(run.power)}% · Pflicht-Bons ${run.orders?.completed ?? 0}/${run.orders?.quota ?? 0}`,
+      `${run.nightTitle} · ${getHourLabel(run)} · Reststrom ${Math.ceil(run.power)}% · Pflicht-Bons ${run.orders?.completed ?? 0}/${run.orders?.quota ?? 0}`,
     );
   }
 

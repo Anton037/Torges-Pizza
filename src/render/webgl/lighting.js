@@ -65,16 +65,32 @@ vec3 surfaceNormal(vec2 coord) {
   tangent = normalize(tangent * sign(det));
   vec3 sampled = texture(normalMap, coord).rgb * 2.0 - 1.0;
   vec3 bitangent = normalize(cross(n, tangent)) * sign(det);
-  return normalize(mat3(tangent, bitangent, n) * vec3(sampled.xy * 0.45, sampled.z));
+  return normalize(mat3(tangent, bitangent, n) * vec3(sampled.xy * 0.65, sampled.z));
 }
 
 float shadowAt(vec3 normal, vec3 light) {
-  vec4 clip = shadowTransform * vec4(worldPosition + normal * 0.014, 1.0);
+  vec4 clip = shadowTransform * vec4(worldPosition + normal * 0.016, 1.0);
   if (clip.w <= 0.0) return 1.0;
   vec3 coord = clip.xyz / clip.w * 0.5 + 0.5;
-  if (any(lessThanEqual(coord, vec3(0.0))) || any(greaterThanEqual(coord, vec3(1.0)))) return 1.0;
-  coord.z -= mix(0.0028, 0.0008, max(dot(normal, light), 0.0));
-  return mix(0.22, 1.0, texture(shadowMap, coord));
+  if (any(lessThanEqual(coord, vec3(0.001))) || any(greaterThanEqual(coord, vec3(0.999)))) return 1.0;
+  coord.z -= mix(0.0024, 0.0006, max(dot(normal, light), 0.0));
+  // 4-tap PCF soft horror shadow
+  float texel = 1.0 / 768.0;
+  float s = 0.0;
+  s += texture(shadowMap, coord + vec3(-texel, -texel, 0.0));
+  s += texture(shadowMap, coord + vec3( texel, -texel, 0.0));
+  s += texture(shadowMap, coord + vec3(-texel,  texel, 0.0));
+  s += texture(shadowMap, coord + vec3( texel,  texel, 0.0));
+  return mix(0.10, 1.0, s * 0.25);
+}
+
+vec3 acesFilmic(vec3 x) {
+  const float a = 2.51;
+  const float b = 0.03;
+  const float c = 2.43;
+  const float d = 0.59;
+  const float e = 0.14;
+  return clamp((x * (a * x + b)) / (x * (c * x + d) + e), 0.0, 1.0);
 }
 
 void main() {
@@ -89,36 +105,58 @@ void main() {
   if (!unlit) {
     vec3 n = surfaceNormal(coord);
     vec3 v = normalize(toEye);
-    float rough = finish.x;
-    if (roughMapped) rough *= texture(roughnessMap, coord).g;
-    float shine = mix(96.0, 8.0, clamp(rough, 0.05, 1.0));
-    vec3 light = ambient;
+    float rough = clamp(finish.x * (roughMapped ? texture(roughnessMap, coord).g : 1.0), 0.06, 1.0);
+    float metal = clamp(finish.y, 0.0, 1.0);
+    float nDotV = max(dot(n, v), 0.001);
+    float fresnel = pow(1.0 - nDotV, 3.6);
+    vec3 f0 = mix(vec3(0.045), base.rgb, metal);
+    float alpha = rough * rough;
+    float alpha2 = max(0.002, alpha * alpha);
+
+    // Subtle hemisphere-like grounding: underside faces fall into deeper shadow
+    float hemi = mix(0.52, 1.08, n.y * 0.5 + 0.5);
+    vec3 light = ambient * hemi;
     vec3 specular = vec3(0.0);
+    vec3 rimAccum = vec3(0.0);
+
     for (int i = 0; i < lightCount; i++) {
       vec3 offset = lightPosition[i].xyz - worldPosition;
       float distanceToLight = length(offset);
       vec3 l = offset / max(distanceToLight, 0.001);
       float range = lightPosition[i].w;
-      float facing = max(dot(n, l), 0.0);
-      if (facing <= 0.0 || (range > 0.0 && distanceToLight >= range)) continue;
-      float cutoff = range > 0.0 ? 1.0 - smoothstep(range * 0.65, range, distanceToLight) : 1.0;
+      if (range > 0.0 && distanceToLight >= range) continue;
+      float cutoff = range > 0.0 ? 1.0 - smoothstep(range * 0.58, range, distanceToLight) : 1.0;
       float cone = lightCone[i].w < 0.0 ? 1.0 :
         smoothstep(lightCone[i].w, lightFalloff[i].y, dot(-l, lightCone[i].xyz));
       if (cone <= 0.0) continue;
+
+      float facing = max(dot(n, l), 0.0);
       float power = cutoff * cone / (1.0 + pow(distanceToLight, lightFalloff[i].x));
       vec3 radiance = lightColor[i].rgb * power;
       if (receivesShadow && i == shadowLight) radiance *= shadowAt(n, l);
-      light += radiance * facing;
-      specular += radiance * facing * pow(max(dot(n, normalize(l + v)), 0.0), shine);
+
+      if (facing > 0.0) {
+        light += radiance * facing;
+        // Cook-Torrance GGX specular lobe for crisp wet tiles, steel, and sweat highlights
+        vec3 h = normalize(l + v);
+        float nDotH = max(dot(n, h), 0.0);
+        float denom = (nDotH * nDotH) * (alpha2 - 1.0) + 1.0;
+        float ndf = alpha2 / (3.14159 * denom * denom + 0.0001);
+        float specEnergy = min(6.0, ndf * 0.28 / (nDotV + facing + 0.15));
+        vec3 F = f0 + (1.0 - f0) * pow(1.0 - max(dot(h, v), 0.0), 4.0);
+        specular += radiance * facing * specEnergy * F;
+      }
+      // Subtle horror silhouette rim when near a strong spotlight/point light
+      rimAccum += radiance * fresnel * (0.14 + (1.0 - rough) * 0.24) * smoothstep(-0.35, 0.55, dot(n, l));
     }
-    color = base.rgb * light * (1.0 - finish.y * 0.28)
-      + specular * mix(vec3(0.08), base.rgb, finish.y) + glow;
-    color = color / (1.0 + color * 0.55);
+
+    color = base.rgb * light * (1.0 - metal * 0.42) + specular + rimAccum + glow;
+    color = acesFilmic(color * 1.18);
   }
 
   float dist = length(toEye) * fog.a;
   color = mix(fog.rgb, color, exp(-dist * dist));
-  // The post pass works in display space, where scanlines and bloom thresholds are defined.
+  // Output in display space for post-processing pass
   result = vec4(pow(max(color, vec3(0.0)), vec3(1.0 / 2.2)), base.a);
 }`;
 

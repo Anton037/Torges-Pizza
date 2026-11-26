@@ -17,7 +17,7 @@ export const NIGHT_CONFIGS = {
   },
   2: {
     title: 'NACHT 2',
-    sub: 'Hauptsicherung & Nachtschalter · 4 Pflicht-Bons',
+    sub: 'Gewitter, Sicherung & Atem-Check · 4 Pflicht-Bons',
     ai: { torge: 2, anton: 3, tom: 2, hauke: 2, duck: 2 },
     orderQuota: 4,
     hourlyBumps: {
@@ -32,7 +32,7 @@ export const NIGHT_CONFIGS = {
   },
   3: {
     title: 'NACHT 3',
-    sub: 'Durchreiche & Abluftdruck · 5 Pflicht-Bons',
+    sub: 'Signal-Störung & Lauschen im Dunkeln · 5 Pflicht-Bons',
     ai: { torge: 4, anton: 3, tom: 5, hauke: 3, duck: 4 },
     orderQuota: 5,
     hourlyBumps: {
@@ -47,7 +47,7 @@ export const NIGHT_CONFIGS = {
   },
   4: {
     title: 'NACHT 4',
-    sub: 'Regenschicht · 6 Pflicht-Bons',
+    sub: 'Die letzte Kassette · 6 Pflicht-Bons',
     ai: { torge: 6, anton: 5, tom: 6, hauke: 6, duck: 6 },
     orderQuota: 6,
     hourlyBumps: {
@@ -62,7 +62,7 @@ export const NIGHT_CONFIGS = {
   },
   5: {
     title: 'NACHT 5',
-    sub: 'Letzte Kassette · 7 Pflicht-Bons',
+    sub: '03:00 Nachschicht-Protokoll · 7 Pflicht-Bons',
     ai: { torge: 8, anton: 7, tom: 8, hauke: 7, duck: 8 },
     orderQuota: 7,
     hourlyBumps: {
@@ -77,7 +77,7 @@ export const NIGHT_CONFIGS = {
   },
   6: {
     title: 'NACHT 6',
-    sub: 'Unbezahlte Nachschicht · 8 Pflicht-Bons',
+    sub: 'Unbezahlte Überstunden · 8 Pflicht-Bons',
     ai: { torge: 11, anton: 10, tom: 12, hauke: 14, duck: 12 },
     orderQuota: 8,
     hourlyBumps: {
@@ -132,66 +132,73 @@ export const SHIFT_MODIFIERS = [
     desc: 'Dichter Kondensbeschlag und instabilere Leuchtstoffröhren in beiden Fluren.',
     bonusPct: 15,
   },
+  {
+    id: 'blind_shift',
+    name: 'Blind-Schicht (Nur Gehör)',
+    short: 'CCTV AUS',
+    desc: 'Reiner FNaF-4-Audio-Horror: Alle Kamera-Feeds senden nur Rauschen — überlebe rein nach Gehör & Lauschen [L]!',
+    bonusPct: 30,
+  },
 ];
 
 export const SHIFT_MODIFIER_MAP = Object.fromEntries(SHIFT_MODIFIERS.map((m) => [m.id, m]));
 
 export const ORDER_ITEMS = [
-  { label: 'Döner Komplett (scharf, Papierbeutel)', tip: 4.5 },
-  { label: 'Große Pommes + 0,5l Spezi kalt', tip: 4.0 },
-  { label: 'Dürüm Nachtschicht-Spezial', tip: 5.2 },
-  { label: 'Drehspieß-Box ohne Zwiebeln + Spezi', tip: 4.4 },
-  { label: 'Doppel-Pommes Schranke & Becher-Spezi', tip: 4.8 },
-  { label: 'Fahrer-Menü #04 zum Mitnehmen', tip: 5.5 },
+  { label: 'Döner Komplett · scharf („Definitiv nicht Tom“)', tip: 4.5 },
+  { label: 'Große Pommes Schranke + Spezi („Tisch hinterm Vorhang“)', tip: 4.2 },
+  { label: 'Dürüm Nachtschicht-Spezial („Ohne Zwiebeln, ich seh dich“)', tip: 5.2 },
+  { label: 'Drehspieß-Box + Knoblauchsoße \'98 („Unter der Theke“)', tip: 4.6 },
+  { label: '2× Spezi eiskalt („Für Antons 03:00-Livestream“)', tip: 4.8 },
+  { label: 'Chef-Menü #04 extra scharf („Bitte nicht anleuchten“)', tip: 5.5 },
 ];
 
 export const PHONE_CALLS = {
   1: [
-    { at: 2, dur: 6.8, text: '„...Aufnahme läuft. Wenn du das hörst, hast du die Schlüssel für die Nachtausgabe übernommen. Hör kurz genau zu.“' },
-    { at: 9.8, dur: 7.2, text: '„Vor dir liegen die zwei Stahlrollläden und die offene Mittel-Durchreiche. Hinter deinem Stuhl [S] steht die Vorbereitungszeile.“' },
-    { at: 18.0, dur: 7.4, text: '„Du musst bis Punkt 06:00 Uhr deine Pflicht-Bons abarbeiten: Spieß schneiden, Pommes senken, Spezi zapfen und eintüten.“' },
-    { at: 26.4, dur: 7.4, text: '„Fehlen um sechs noch Tüten, schaltet die Stechuhr auf Überstunden — und Torge kommt durch die offene Durchreiche nach vorn.“' },
-    { at: 34.8, dur: 7.2, text: '„In der Mitte gibt es keinen Rollladen. Leuchte mit der Taschenlampe [F] tief in den Schacht, sobald dort Augen reflektieren.“' },
-    { at: 43.0, dur: 6.8, text: '„Und falls Anton links reinkommt: Nicht stehen bleiben. Unter die Theke [C] und Atem anhalten [Space], bis er weg ist.“' },
+    { at: 2, dur: 7.0, text: '„...Äh, hallo? Aufnahme läuft. Glückwunsch zum 12,41-Euro-Traumjob in Torges Nacht-Imbiss. Ignorier einfach den Geruch nach altem Frittierfett.“' },
+    { at: 10.0, dur: 7.4, text: '„Kurze Einweisung: Hinter deinem Stuhl [S] steht die Zeile. Bis Punkt 06:00 Uhr müssen deine Pflicht-Bons raus — Spieß, Fritteuse, Spezi eintüten.“' },
+    { at: 18.4, dur: 7.6, text: '„Chef Torge besteht darauf, dass die Mittel-Durchreiche keinen Rollladen hat — ‚für offene Gastronomie‘. Leuchte da mit [F] rein, sobald Augen blitzen.“' },
+    { at: 27.0, dur: 7.6, text: '„Wichtig: Der klappernde Thekenlüfter übertönt draußen alles. Drück [L] für LAUSCHEN — dann geht der Lüfter aus und du hörst, ob links oder rechts jemand atmet.“' },
+    { at: 35.6, dur: 7.4, text: '„Ach ja, Anton streunt links im West-Flur rum. Nicht auf der Kamera anstarren, sonst ruft er dich über FaceTime an und fragt nach dem WLAN-Passwort.“' },
+    { at: 44.0, dur: 7.0, text: '„Falls er doch reinkommt: Nicht reden. Sofort unter die Edelstahltheke [C] und Atem anhalten [Space], bis seine nassen Sneaker wieder weg sind. Viel Glück!“' },
   ],
   2: [
-    { at: 2, dur: 6.8, text: '„Zweite Kassette. Der Sicherungskasten hinten links an der Rückwand macht seit gestern Probleme.“' },
-    { at: 9.8, dur: 7.4, text: '„Hauke steht hinter dem Vorhang auf Kamera 1C. Wenn der Boden bebt: Sofort linken Rollladen [Q] runterlassen.“' },
-    { at: 18.2, dur: 7.4, text: '„Der Einschlag wirft jedes Mal die Hauptsicherung raus. Dreh dich um 180 Grad [S] und zieh den Hebel im roten Notlicht wieder hoch.“' },
-    { at: 26.6, dur: 7.5, text: '„Ach so — lass das Elektromesser nicht unnötig laufen. Tom hört den Lärm bis in die Gasse und kriecht an die hintere Klappe.“' },
-    { at: 35.0, dur: 7.2, text: '„Noch was: Im Lager liegt noch das alte gelbe Enten-Kostüm. Wenn es plötzlich im Raum steht — mach bloß die Taschenlampe aus.“' },
+    { at: 2, dur: 7.0, text: '„Hey, du hast Nacht eins überlebt! Torge schuldet mir jetzt fünf Euro. Heute zieht draußen ein Gewitter auf — und ein paar Stammgäste sind wach.“' },
+    { at: 10.0, dur: 7.6, text: '„Hauke hockt hinter dem Vorhang auf Kamera 1C. Letzte Woche hat er die Stahltür fast verbogen, weil keine Pommes mehr da waren. Wenn der Boden bebt: [Q] runter!“' },
+    { at: 18.6, dur: 7.6, text: '„Sein Einschlag haut jedes Mal hinten links die Hauptsicherung raus. Dreh dich um 180 Grad [S] und zieh den roten Hebel im Notlicht wieder hoch.“' },
+    { at: 27.2, dur: 7.6, text: '„Und Schnorrer Tom sammelt draußen Pfanddosen. Sobald Elektromesser oder Fritteuse laufen, kriecht er klirrend an die Hinterluke — oder atmet rechts vor der Tür.“' },
+    { at: 35.8, dur: 7.6, text: '„Noch was Ernstes: Hörst du beim Lauschen [L] direktes Atmen vor einem offenen Rollladen — knips bloß nicht erst das Flurlicht an. Direkt schließen!“' },
+    { at: 44.2, dur: 7.2, text: '„Und falls das alte gelbe Enten-Kostüm aus dem Lager plötzlich hinter dir steht... mach. die. Taschenlampe. AUS. Dreh dich weg und schau nicht rein.“' },
   ],
   3: [
-    { at: 2, dur: 6.8, text: '„Dritte Nacht. Die Abluft zieht kaum noch. Geschlossene Rollläden treiben die Hitze über siebzig Grad.“' },
-    { at: 9.8, dur: 7.4, text: '„Hinten links neben dem Sicherungskasten sitzt das rote Abluftventil. Oder lass den gestauten Dampf auf Kamera 2B und 4B per [X] ab.“' },
-    { at: 18.2, dur: 7.4, text: '„Wenn du Antons Gesicht im Monitor zu lange fixierst, wählt sein Handy sich direkt auf deinen Schirm. Drück [X] oder schalt um.“' },
-    { at: 26.6, dur: 7.0, text: '„Ich hab vorhin im Kostüm am Spind Reißverschluss-Spuren gesehen. Von innen. Dreh dich einfach weg, wenn es hinter dir steht.“' },
+    { at: 2, dur: 7.0, text: '„Dritte Nacht. Das Gewitter stört die Leitungen — manchmal fallen alle Überwachungskameras für zehn Sekunden komplett aus.“' },
+    { at: 10.0, dur: 7.6, text: '„Wenn nur noch Rauschen kommt, verlass dich aufs Gehör: Lüfter aus [L], lauschen. Handy-Vibrieren links ist Anton, Dosenklirren rechts oder hinten ist Tom.“' },
+    { at: 18.6, dur: 7.4, text: '„Pass auf die Abluft auf — ohne Lüfter oder bei geschlossenen Rollläden kocht die Kabine schnell über 70 Grad. Hinten links am roten Ventil [V] Dampf ablassen.“' },
+    { at: 27.0, dur: 7.4, text: '„Übrigens... ich hab vorhin im Spind nach dem Enten-Kostüm gesehen. Der Reißverschluss hat frische Kratzspuren. Von innen. Bleib einfach wach.“' },
   ],
   4: [
-    { at: 2, dur: 6.5, text: '„*BANDLAUF EIERND* ...es ist Viertel nach vier. Mir fehlen noch zwei Bons und die Fritteuse kocht...“' },
-    { at: 9.5, dur: 6.8, text: '„*SCHWERER SCHLAG* — Hauptsicherung schon wieder unten. Ich hör Schritte auf den nassen Fliesen direkt vor dem Tresen...“' },
-    { at: 17.2, dur: 6.8, text: '„Ich sitz unter der Theke. Sein Handylicht streift über meine Schuhe... *GEDÄMPFTES ATMEN* ...bleib ruhig...“' },
-    { at: 25.0, dur: 6.0, text: '„Moment. Hinter mir an der Durchreiche raschelt nasser Stoff. Ich leuchte nur ganz kurz— *BANDRISS*“' },
+    { at: 2, dur: 6.8, text: '„*BANDLAUF EIERND* ...es ist 04:17 Uhr. Mir fehlen noch zwei Bons und die Kameras sind seit Minuten tot...“' },
+    { at: 9.8, dur: 7.0, text: '„*DONNERGROLLEN · SCHWERER SCHLAG* — Hauke hat die Sicherung wieder rausgehauen. Ich hab den Lüfter ausgemacht... ich hör jemanden direkt links atmen...“' },
+    { at: 17.8, dur: 7.0, text: '„Ich sitz unter der Theke. Sein kaltes Handylicht streicht über die nassen Fliesen... *GEDÄMPFTES ATMEN* ...bleib still, atme nicht...“' },
+    { at: 25.8, dur: 6.4, text: '„Warte. Hinter mir an der Durchreiche raschelt nasser Stoff. Ich mach nur ganz kurz die Lampe an— *KREISCHENDER BANDRISS*“' },
   ],
   5: [
     { at: 2, dur: 7.2, text: '„*TIEFE BANDVERZERRUNG* ...06:00 Uhr... Überstunden... der Spieß dreht weiter... niemand holt die Tüten ab...“' },
-    { at: 10.2, dur: 7.2, text: '„*METALLISCHES SCHABEN* ...schau nicht in den Schnabel... kein Licht... halt die Luft an...“' },
-    { at: 18.4, dur: 6.0, text: '„*KASSENBON RATTERT* ...DEINE SCHICHT... ENDET ERST WENN ALLES GEPACKT IST... *KLICK*“' },
+    { at: 10.2, dur: 7.2, text: '„*METALLISCHES SCHABEN* ...schau nicht in den Schnabel... kein Licht... schalt den Lüfter ab und hör zu...“' },
+    { at: 18.4, dur: 6.2, text: '„*KASSENBON RATTERT* ...DEINE SCHICHT... ENDET ERST WENN ALLES GEPACKT IST... *KLICK*“' },
   ],
 };
 
 export const HALLUCINATIONS = [
-  'KEIN LICHT',
-  '06:00 ÜBERSTUNDEN',
-  'UNTER DIE THEKE',
-  'HINTER DIR',
-  'ATEM ANHALTEN',
-  'QUOTE OFFEN',
-  'SICHERUNG RAUS',
-  'SCHAU WEG',
+  { text: 'KEIN LICHT', image: 'duck' },
+  { text: '06:00 ÜBERSTUNDEN', image: 'torge' },
+  { text: 'UNTER DIE THEKE', image: null },
+  { text: 'HINTER DIR', image: 'duck' },
+  { text: 'LÜFTER AUS · LAUSCHEN', image: null },
+  { text: 'DU HAST DIE SOẞE VERGESSEN', image: 'torge' },
+  { text: 'SICHERUNG RAUS', image: null },
+  { text: 'SCHAU WEG', image: 'duck' },
 ];
 
-// Kept minimalistic for legacy helper compatibility; zero slapstick HUD toasts in v2.0
 export const MEME_LINES = {
   antonBlock: [''],
   tomBlock: [''],
@@ -244,6 +251,13 @@ export const CUSTOM_PRESETS = [
     desc: 'Dichter Dunst und häufige 180°-Manifestationen des Enten-Kostüms.',
     ai: { torge: 15, anton: 15, tom: 15, hauke: 15, duck: 18 },
     modifiers: ['midnight_fog'],
+  },
+  {
+    id: 'blind_shift_fnaf4',
+    name: 'Blind-Schicht (Nur Gehör)',
+    desc: 'Alle Kameras sind tot — überlebe rein über Lauschen [L], Stereo-Atmen & Taschenlampe!',
+    ai: { torge: 12, anton: 14, tom: 14, hauke: 10, duck: 10 },
+    modifiers: ['blind_shift'],
   },
   {
     id: 'midnight_hell_420',

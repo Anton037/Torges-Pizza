@@ -246,7 +246,7 @@ test('Locking both doors AFK drains battery to 0% before 6 AM (no double-door ch
   assert.notEqual(run.state, 'won');
 });
 
-test('Smooth camera inertia, CCTV motion blips, formatted shift time, rank grading, and 6 Custom Night presets are valid', () => {
+test('Smooth camera inertia, CCTV motion blips, formatted shift time, rank grading, and 7 Custom Night presets are valid', () => {
   const run = newNight({ night: 4, seed: 912 });
   assert.equal(getFormattedShiftTime(run), '00:00');
   simulate(run, 0.5, () => ({ lookDelta: 2.0 }));
@@ -260,7 +260,7 @@ test('Smooth camera inertia, CCTV motion blips, formatted shift time, rank gradi
   assert.equal(hasMotionBlip(run, '1C'), true);
 
   assert.ok(ACHIEVEMENTS.length >= 16);
-  assert.equal(CUSTOM_PRESETS.length, 6);
+  assert.equal(CUSTOM_PRESETS.length, 7);
   assert.ok(!('graphics' in DEFAULT_SETTINGS)); // v2.3: one unified PSX+ style, no graphics modes
   assert.equal(DEFAULT_SETTINGS.audioSubtitles, false);
 

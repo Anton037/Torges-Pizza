@@ -124,7 +124,8 @@ export function stepThermalSystem(run, dt) {
   if (run.leftDoor) doorHeat += 0.85;
   if (run.rightDoor) doorHeat += 0.85;
   if (run.orders?.active?.fryerState === 'frying') doorHeat += 0.55;
-  const fanRelief = (!run.leftDoor && !run.rightDoor && !run.breakerTripped) ? -0.18 : 0;
+  if (run.listening) doorHeat += 0.42;
+  const fanRelief = (!run.leftDoor && !run.rightDoor && !run.breakerTripped && !run.listening) ? -0.18 : 0;
   const netRate = Math.max(0.18, th.baseRate + doorHeat + fanRelief);
 
   th.heat = clamp(th.heat + netRate * dt, 8, 100);

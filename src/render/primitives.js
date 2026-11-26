@@ -5,8 +5,8 @@ export const TAU = Math.PI * 2;
 export const color = (hex) => new GL.Color(hex);
 
 export const PALETTE = {
-  ink: 0x07080d,
-  slate: 0x1e2330,
+  ink: 0x05060a,
+  slate: 0x1a1f2b,
   ivory: 0xe6dfd1,
   brass: 0xb88c42,
   copper: 0x9e5834,
@@ -17,7 +17,7 @@ export const PALETTE = {
   pink: 0xc98a98,
   khaki: 0xb8a47c,
   neonLime: 0xa8c838,
-  endoDark: 0x141720,
+  endoDark: 0x12151d,
   endoSteel: 0x485266,
 };
 
@@ -30,34 +30,38 @@ export const material = (hex, roughness = 0.68, metalness = 0.08, flat = false) 
   })
 );
 
-export const vinylMaterial = (hex, roughness = 0.62, metalness = 0.04) => (
+export const vinylMaterial = (hex, roughness = 0.68, metalness = 0.04) => (
   new GL.MeshStandardMaterial({
     color: hex,
     roughness,
     metalness,
-    flatShading: true,
+    flatShading: false,
   })
 );
 
 export const brassMaterial = (hex = PALETTE.brass) => (
-  new GL.MeshStandardMaterial({ color: hex, roughness: 0.46, metalness: 0.72 })
+  new GL.MeshStandardMaterial({ color: hex, roughness: 0.42, metalness: 0.78 })
 );
 
 export const endoMaterial = (hex = PALETTE.endoDark) => (
-  new GL.MeshStandardMaterial({ color: hex, roughness: 0.44, metalness: 0.68 })
+  new GL.MeshStandardMaterial({ color: hex, roughness: 0.38, metalness: 0.74 })
 );
 
 export const emissive = (hex) => new GL.MeshBasicMaterial({ color: hex });
 
 export const solid = new GL.BoxGeometry(1, 1, 1);
-export const round = new GL.CylinderGeometry(1, 1, 1, 12);
-export const tapered = new GL.CylinderGeometry(0.76, 1, 1, 10);
+export const round = new GL.CylinderGeometry(1, 1, 1, 16);
+export const tapered = new GL.CylinderGeometry(0.76, 1, 1, 14);
 export const orb = new GL.IcosahedronGeometry(1, 1);
-export const dome = new GL.SphereGeometry(1, 10, 7, 0, TAU, 0, Math.PI * 0.55);
-export const capsule = new GL.CylinderGeometry(0.46, 0.42, 1, 8);
+export const dome = new GL.SphereGeometry(1, 14, 9, 0, TAU, 0, Math.PI * 0.55);
+export const capsule = new GL.CylinderGeometry(0.46, 0.42, 1, 10);
 export const octa = new GL.OctahedronGeometry(1, 0);
-export const hoop = new GL.TorusGeometry(1, 0.055, 7, 18);
+export const hoop = new GL.TorusGeometry(1, 0.055, 8, 22);
 export const wedge = new GL.ConeGeometry(0.5, 1, 3);
+
+// Smooth organic sphere & volumetric cone geometries
+orb.computeSmoothNormals();
+dome.computeSmoothNormals();
 
 const _geoCache = new Map();
 
@@ -68,7 +72,7 @@ export function randomFrom(seed) {
   };
 }
 
-export function roundedBox(w = 1, h = 1, d = 1, radius = 0.08, segments = 1) {
+export function roundedBox(w = 1, h = 1, d = 1, radius = 0.08, segments = 2) {
   const key = `rb|${w.toFixed(3)}|${h.toFixed(3)}|${d.toFixed(3)}|${radius.toFixed(3)}|${segments}`;
   if (_geoCache.has(key)) return _geoCache.get(key);
 
@@ -79,32 +83,58 @@ export function roundedBox(w = 1, h = 1, d = 1, radius = 0.08, segments = 1) {
 }
 
 /**
- * Custom PS1/VHS Faceted Low-Poly Human Head Cranium with:
- * - Angular cheekbones, overhanging brow ridge, recessed dark eye sockets,
- *   nose bridge projection, tapered jaw temples, and planar front-face UVs.
+ * Translucent additive volumetric light shaft / dust cone (open-ended smooth cylinder).
+ */
+export function volumetricConeGeometry(topR = 0.08, botR = 1.2, height = 3.0, sides = 18) {
+  const key = `vcone|${topR.toFixed(3)}|${botR.toFixed(3)}|${height.toFixed(3)}|${sides}`;
+  if (_geoCache.has(key)) return _geoCache.get(key);
+  const geo = new GL.CylinderGeometry(topR, botR, height, sides, true);
+  _geoCache.set(key, geo);
+  return geo;
+}
+
+export function createVolumetricBeam(topR, botR, height, hexColor = 0xcce2f0, opacity = 0.075) {
+  const geo = volumetricConeGeometry(topR, botR, height, 18);
+  const mat = new GL.MeshBasicMaterial({
+    color: hexColor,
+    transparent: true,
+    opacity,
+    depthWrite: false,
+    blending: GL.AdditiveBlending,
+  });
+  const mesh = new GL.Mesh(geo, mat);
+  mesh.castShadow = false;
+  mesh.receiveShadow = false;
+  return mesh;
+}
+
+/**
+ * High-Detail Smooth-Normal Human Head Cranium with planar frontal face UV mapping
+ * aligned directly to our 384x384 VHS horror face textures.
  */
 export function sculptedHeadGeometry({
   width = 0.22,
   height = 0.26,
   depth = 0.24,
-  cheekWidth = 1.08,
-  browRidge = 0.024,
-  noseLen = 0.036,
-  socketDepth = 0.026,
+  cheekWidth = 1.05,
+  browRidge = 0.018,
+  noseLen = 0.026,
+  socketDepth = 0.016,
 } = {}) {
-  const key = `head|${width}|${height}|${depth}|${cheekWidth}|${browRidge}|${noseLen}|${socketDepth}`;
+  const key = `head3|${width}|${height}|${depth}|${cheekWidth}|${browRidge}|${noseLen}|${socketDepth}`;
   if (_geoCache.has(key)) return _geoCache.get(key);
 
-  const radial = 12;
+  const radial = 18;
   const rings = [
-    // [yNorm (-0.5..+0.5), rxScale, rzScale, zOffset]
-    [-0.50, 0.56, 0.58, -0.01], // neck base / lower maxilla
-    [-0.30, 0.78, 0.82, 0.008], // upper lip / philtrum
-    [-0.08, cheekWidth, 0.94, 0.012], // angular cheekbones + nose tip
-    [0.12, 0.95, 0.94, -0.004], // recessed eye socket band
-    [0.26, 0.98, 1.02, browRidge], // heavy overhanging brow ridge
-    [0.42, 0.90, 0.92, 0.00], // forehead
-    [0.52, 0.54, 0.58, -0.015], // crown dome
+    [-0.50, 0.50, 0.56, -0.012],
+    [-0.36, 0.72, 0.78, 0.004],
+    [-0.20, 0.88, 0.90, 0.010],
+    [-0.04, cheekWidth * 0.98, 0.97, 0.012],
+    [0.10, 0.96, 0.95, 0.002],
+    [0.24, 0.99, 1.01, browRidge * 0.7],
+    [0.38, 0.92, 0.94, 0.002],
+    [0.48, 0.74, 0.76, -0.008],
+    [0.54, 0.42, 0.46, -0.014],
   ];
 
   const positions = [];
@@ -116,39 +146,40 @@ export function sculptedHeadGeometry({
     const y = yn * height;
     for (let s = 0; s <= radial; s++) {
       const uTheta = s / radial;
-      const theta = uTheta * TAU - Math.PI * 0.5; // theta=0 at +X, pi/2 at +Z (front!)
+      const theta = uTheta * TAU - Math.PI * 0.5;
       const cosT = Math.cos(theta);
       const sinT = Math.sin(theta);
 
       let x = cosT * (width * 0.5) * sx;
       let z = sinT * (depth * 0.5) * sz + zOff;
 
-      // Sculpted facial features on front hemisphere (sinT > 0.25)
       if (sinT > 0.25) {
-        // Nose bridge & tip along center X≈0 on rings 1..3
-        if (Math.abs(cosT) < 0.24 && (r === 2 || r === 3)) {
-          const noseFactor = (1 - Math.abs(cosT) / 0.24) * (r === 2 ? 1.0 : 0.55);
-          z += noseLen * noseFactor;
+        // Subtle anatomical nose bridge & tip
+        if (Math.abs(cosT) < 0.24 && (r === 3 || r === 4)) {
+          const nf = (1 - Math.abs(cosT) / 0.24) * (r === 3 ? 1.0 : 0.6);
+          z += noseLen * nf;
         }
-        // Recessed eye sockets on ring 3 around x ≈ ±0.42..0.72
-        if (r === 3 && Math.abs(cosT) > 0.22 && Math.abs(cosT) < 0.76) {
+        // Subtle eye socket depression
+        if (r === 4 && Math.abs(cosT) > 0.20 && Math.abs(cosT) < 0.74) {
           z -= socketDepth;
         }
-        // Angular cheekbone flare on ring 2
-        if (r === 2 && Math.abs(cosT) > 0.52 && Math.abs(cosT) < 0.90) {
-          x *= 1.08;
-          z += 0.010;
+        // Cheekbone definition
+        if (r === 3 && Math.abs(cosT) > 0.48 && Math.abs(cosT) < 0.88) {
+          x *= 1.04;
+          z += 0.006;
         }
-        // Brow shelf projection on ring 4
-        if (r === 4 && sinT > 0.55) {
-          z += browRidge * 0.65;
+        // Brow shelf
+        if (r === 5 && sinT > 0.5) {
+          z += browRidge * 0.55;
         }
       }
 
       positions.push(x, y, z);
-      // Planar front-face UV mapping on [0..1] for crisp face/override compositing
-      const u = sinT > 0 ? (0.5 + (x / (width * 1.15))) : (0.5 + cosT * 0.45);
-      const v = yn + 0.5;
+      // Clean frontal planar UV projection so face textures line up symmetrically
+      const u = sinT > 0.05
+        ? (0.5 + (x / (width * 1.04)))
+        : (x < 0 ? 0.03 : 0.97);
+      const v = (yn + 0.52) / 1.06;
       uvs.push(Math.max(0.02, Math.min(0.98, u)), Math.max(0.02, Math.min(0.98, v)));
     }
   }
@@ -164,9 +195,8 @@ export function sculptedHeadGeometry({
     }
   }
 
-  // Cap top crown
   const topCenterIdx = positions.length / 3;
-  positions.push(0, height * 0.55, -0.015);
+  positions.push(0, height * 0.56, -0.015);
   uvs.push(0.5, 0.98);
   const lastRingStart = (rings.length - 1) * stride;
   for (let s = 0; s < radial; s++) {
@@ -178,53 +208,53 @@ export function sculptedHeadGeometry({
   geo.setAttribute('uv', new GL.Float32BufferAttribute(uvs, 2));
   geo.setIndex(indices);
   const nonIdx = geo.toNonIndexed();
-  nonIdx.computeVertexNormals();
+  nonIdx.computeSmoothNormals();
   _geoCache.set(key, nonIdx);
   return nonIdx;
 }
 
 /**
- * Faceted Low-Poly Hinged Human Jaw / Chin Geometry.
+ * Smooth-Shaded Hinged Lower Jaw / Chin Geometry.
  */
-export function sculptedJawGeometry({ width = 0.17, height = 0.085, depth = 0.17 } = {}) {
-  const key = `jaw|${width}|${height}|${depth}`;
+export function sculptedJawGeometry({ width = 0.16, height = 0.072, depth = 0.16 } = {}) {
+  const key = `jaw3|${width}|${height}|${depth}`;
   if (_geoCache.has(key)) return _geoCache.get(key);
 
-  const geo = new GL.CylinderGeometry(width * 0.52, width * 0.36, height, 7, 1);
+  const geo = new GL.CylinderGeometry(width * 0.48, width * 0.34, height, 10, false);
   const pos = geo.attributes.position;
   for (let i = 0; i < pos.count; i++) {
     const y = pos.getY(i);
     let z = pos.getZ(i) * (depth / width);
-    if (z > 0 && y < 0) z += 0.014; // angular chin projection
+    if (z > 0 && y < 0) z += 0.010;
     pos.setZ(i, z);
   }
-  const nonIdx = geo.toNonIndexed();
-  nonIdx.computeVertexNormals();
-  _geoCache.set(key, nonIdx);
-  return nonIdx;
+  geo.computeSmoothNormals();
+  _geoCache.set(key, geo);
+  return geo;
 }
 
 /**
- * Faceted PS1/VHS Anatomical Torso / Ribcage Geometry with cloth folds.
+ * Smooth-Normal Anatomical Torso / Coat / Ribcage Geometry with natural shoulder slope.
  */
 export function sculptedTorsoGeometry({
-  waistW = 0.32,
-  chestW = 0.42,
-  shoulderW = 0.46,
-  height = 0.54,
-  depth = 0.24,
+  waistW = 0.38,
+  chestW = 0.46,
+  shoulderW = 0.50,
+  height = 0.58,
+  depth = 0.27,
   hunch = 0.0,
 } = {}) {
-  const key = `torso|${waistW}|${chestW}|${shoulderW}|${height}|${depth}|${hunch}`;
+  const key = `torso3|${waistW}|${chestW}|${shoulderW}|${height}|${depth}|${hunch}`;
   if (_geoCache.has(key)) return _geoCache.get(key);
 
-  const radial = 10;
+  const radial = 14;
   const rings = [
-    [0.0, waistW, depth * 0.88, 0],
-    [0.32, (waistW + chestW) * 0.5, depth * 0.96, hunch * 0.25],
-    [0.68, chestW, depth * 1.04, hunch * 0.65],
-    [0.92, shoulderW, depth * 0.95, hunch],
-    [1.0, shoulderW * 0.52, depth * 0.62, hunch * 1.05],
+    [-0.12, waistW * 1.04, depth * 0.94, 0], // subtle coat/shirt hem bridging pelvis cleanly!
+    [0.08, waistW * 0.98, depth * 0.92, hunch * 0.1],
+    [0.36, (waistW + chestW) * 0.5, depth * 0.98, hunch * 0.3],
+    [0.68, chestW, depth * 1.05, hunch * 0.65],
+    [0.90, shoulderW, depth * 0.94, hunch * 0.95],
+    [1.00, shoulderW * 0.54, depth * 0.64, hunch * 1.02],
   ];
 
   const positions = [];
@@ -238,13 +268,13 @@ export function sculptedTorsoGeometry({
       const theta = (s / radial) * TAU - Math.PI * 0.5;
       const cosT = Math.cos(theta);
       const sinT = Math.sin(theta);
-      // Subtle cloth wrinkle facet
-      const fold = (r === 1 || r === 2) ? Math.sin(theta * 3 + r) * 0.008 : 0;
+      const fold = (r === 1 || r === 2) ? Math.sin(theta * 4 + r) * 0.005 : 0;
       const x = cosT * (w * 0.5) + cosT * fold;
       const z = sinT * (d * 0.5) + zOff + sinT * fold;
       positions.push(x, y, z);
-      const u = 0.5 + (x / Math.max(0.01, shoulderW));
-      uvs.push(Math.max(0.02, Math.min(0.98, u)), yn);
+      const u = 0.5 + (x / Math.max(0.01, shoulderW * 1.04));
+      const v = Math.max(0.02, Math.min(0.98, (yn + 0.12) / 1.12));
+      uvs.push(Math.max(0.02, Math.min(0.98, u)), v);
     }
   }
 
@@ -264,25 +294,25 @@ export function sculptedTorsoGeometry({
   geo.setAttribute('uv', new GL.Float32BufferAttribute(uvs, 2));
   geo.setIndex(indices);
   const nonIdx = geo.toNonIndexed();
-  nonIdx.computeVertexNormals();
+  nonIdx.computeSmoothNormals();
   _geoCache.set(key, nonIdx);
   return nonIdx;
 }
 
 /**
- * Faceted 7-sided Low-Poly Limb Segment extending downward from y=0 to y=-length (joint-pivoted!).
+ * Smooth-Normal Anatomical Limb Segment extending downward from y=0 to y=-length.
  */
-export function sculptedLimbGeometry({ topR = 0.068, midR = 0.062, botR = 0.050, length = 0.28, crease = 0.007 } = {}) {
-  const key = `limb|${topR}|${midR}|${botR}|${length}|${crease}`;
+export function sculptedLimbGeometry({ topR = 0.082, midR = 0.072, botR = 0.058, length = 0.30, crease = 0.005 } = {}) {
+  const key = `limb3|${topR}|${midR}|${botR}|${length}|${crease}`;
   if (_geoCache.has(key)) return _geoCache.get(key);
 
-  const radial = 7;
+  const radial = 10;
   const rings = [
-    [0.0, topR * 0.88],
-    [-0.18, topR],
-    [-0.54, midR],
-    [-0.92, botR],
-    [-1.0, botR * 0.85],
+    [0.02, topR * 0.90],
+    [-0.16, topR],
+    [-0.52, midR],
+    [-0.88, botR],
+    [-1.02, botR * 0.86],
   ];
 
   const positions = [];
@@ -297,7 +327,7 @@ export function sculptedLimbGeometry({ topR = 0.068, midR = 0.062, botR = 0.050,
       const fold = r === 2 ? Math.cos(theta * 2) * crease : 0;
       const cr = rad + fold;
       positions.push(Math.cos(theta) * cr, y, Math.sin(theta) * cr);
-      uvs.push(s / radial, -yn);
+      uvs.push(s / radial, Math.max(0, Math.min(1, -yn)));
     }
   }
 
@@ -317,30 +347,30 @@ export function sculptedLimbGeometry({ topR = 0.068, midR = 0.062, botR = 0.050,
   geo.setAttribute('uv', new GL.Float32BufferAttribute(uvs, 2));
   geo.setIndex(indices);
   const nonIdx = geo.toNonIndexed();
-  nonIdx.computeVertexNormals();
+  nonIdx.computeSmoothNormals();
   _geoCache.set(key, nonIdx);
   return nonIdx;
 }
 
 /**
- * Faceted Low-Poly Human Hand with Palm, Opposable Thumb, and 4 Articulated Faceted Fingers.
+ * Smooth-Normal Human Hand with Palm, Opposable Thumb, and 4 Tense Articulated Fingers.
  */
 export function buildSculptedHand(parent, skinMat, side = 1, scale = 1) {
   const hand = new GL.Group();
-  const palmGeo = sculptedLimbGeometry({ topR: 0.038 * scale, midR: 0.044 * scale, botR: 0.040 * scale, length: 0.085 * scale, crease: 0.002 });
+  const palmGeo = sculptedLimbGeometry({ topR: 0.042 * scale, midR: 0.046 * scale, botR: 0.040 * scale, length: 0.088 * scale, crease: 0.002 });
   const palm = new GL.Mesh(palmGeo, skinMat);
-  palm.scale.set(1.15, 1, 0.58);
+  palm.scale.set(1.12, 1, 0.56);
   palm.castShadow = true;
   hand.add(palm);
 
-  const fingerGeo = sculptedLimbGeometry({ topR: 0.011 * scale, midR: 0.0095 * scale, botR: 0.0075 * scale, length: 0.068 * scale, crease: 0 });
+  const fingerGeo = sculptedLimbGeometry({ topR: 0.0115 * scale, midR: 0.010 * scale, botR: 0.0078 * scale, length: 0.070 * scale, crease: 0 });
   const offsets = [-0.028, -0.009, 0.010, 0.027];
   const lengths = [0.95, 1.05, 0.98, 0.82];
   for (let i = 0; i < 4; i++) {
     const f = new GL.Mesh(fingerGeo, skinMat);
-    f.position.set(offsets[i] * scale, -0.078 * scale, 0.006 * scale);
+    f.position.set(offsets[i] * scale, -0.080 * scale, 0.006 * scale);
     f.scale.set(1, lengths[i], 1);
-    f.rotation.x = -0.26 - i * 0.05; // slightly curled tense fingers
+    f.rotation.x = -0.28 - i * 0.06;
     hand.add(f);
   }
 
@@ -377,50 +407,42 @@ export function band(parent, finish, x, y, z, radius) {
 }
 
 /**
- * Uncanny Human Eye Rig (Replaces glowing superhero spheres!):
- * - Deep shadowed orbital socket
- * - Pale bloodshot sclera + tiny dark human iris
- * - Heavy dark sleepless upper/lower lids
- * - Retroreflective white IR eye-shine pinpoint catching CCTV night-vision & Flashlight beams!
+ * Subtle Photoreal-Compatible Eye & Retroreflective IR Pinpoint Rig:
+ * - No cartoonish bulging pop-out cartoon eyeballs!
+ * - Deep recessed orbital shadow + dark glossy pupil glint
+ * - Piercing retroreflective white IR eye-shine pinpoint (`endoEye`) that flares when hit by Flashlight or CCTV IR!
  */
 export function uncannyEyeRig(parent, x, y, z, {
-  radius = 0.024,
-  irisHex = 0x1c1815,
-  scleraHex = 0xd6cbc4,
-  bagHex = 0x261a24,
+  radius = 0.018,
+  irisHex = 0x101318,
+  scleraHex = 0x423a38,
+  bagHex = 0x161016,
   lidDrop = 0.25,
 } = {}) {
   const group = new GL.Group();
   group.position.set(x, y, z);
 
-  const socketMat = material(0x060508, 0.96, 0.0);
-  const scleraMat = material(scleraHex, 0.32, 0.04, true);
-  const irisMat = material(irisHex, 0.22, 0.05);
-  const pupilMat = material(0x030305, 0.15, 0.05);
-  const bagMat = material(bagHex, 0.85, 0.02, true);
-  const irPinMat = new GL.MeshBasicMaterial({ color: 0xf4faff, transparent: true, opacity: 0.0 });
+  const socketMat = material(0x040306, 0.96, 0.0);
+  const irisMat = material(irisHex, 0.16, 0.12);
+  const bagMat = material(bagHex, 0.88, 0.02);
+  const irPinMat = new GL.MeshBasicMaterial({ color: 0xf4fbff, transparent: true, opacity: 0.0 });
 
-  // Deep recessed shadow socket & dark under-eye bag
-  piece(group, orb, socketMat, 0, 0, -radius * 0.35, radius * 1.45, radius * 1.25, radius * 0.8, { shadow: false });
-  piece(group, orb, bagMat, 0, -radius * 0.72, radius * 0.18, radius * 1.32, radius * 0.45, radius * 0.45, { shadow: false });
-
-  // Pale bloodshot sclera + tiny dark human iris (NOT glowing!)
+  // Subtle recessed glossy corneal lens inside the textured orbital socket
   const normalEye = new GL.Group();
-  piece(normalEye, orb, scleraMat, 0, 0, 0, radius, radius * 0.86, radius * 0.72, { shadow: false });
-  piece(normalEye, round, irisMat, 0, 0, radius * 0.66, radius * 0.38, 0.004, radius * 0.38, { shadow: false }).rotation.x = Math.PI / 2;
-  piece(normalEye, round, pupilMat, 0, 0, radius * 0.70, radius * 0.18, 0.005, radius * 0.18, { shadow: false }).rotation.x = Math.PI / 2;
+  piece(normalEye, orb, socketMat, 0, 0, -radius * 0.55, radius * 0.92, radius * 0.72, radius * 0.42, { shadow: false });
+  piece(normalEye, orb, irisMat, 0, 0, -radius * 0.10, radius * 0.42, radius * 0.42, radius * 0.25, { shadow: false });
   group.add(normalEye);
 
-  // Retroreflective white IR eye-shine pinpoint (glints in CCTV night-vision & Flashlight beams!)
+  // Retroreflective white IR eye-shine pinpoint (pierces pitch darkness in Flashlight & CCTV!)
   const endoEye = new GL.Group();
   endoEye.visible = false;
-  const irPin = piece(endoEye, octa, irPinMat, 0, radius * 0.06, radius * 0.78, radius * 0.24, radius * 0.24, 0.006, { shadow: false });
+  const irPin = piece(endoEye, octa, irPinMat, 0, radius * 0.04, radius * 0.42, radius * 0.24, radius * 0.24, 0.006, { shadow: false });
   group.add(endoEye);
 
-  // Heavy sleepless upper eyelid crease
+  // Minimal shadow eyelid hood
   const eyelid = new GL.Group();
-  eyelid.rotation.x = -0.28 + lidDrop * 0.65;
-  const lidCap = piece(eyelid, dome, bagMat, 0, 0, 0, radius * 1.12, radius * 1.05, radius * 0.82, { shadow: false });
+  eyelid.rotation.x = -0.35 + lidDrop * 0.45;
+  const lidCap = piece(eyelid, dome, bagMat, 0, radius * 0.15, -radius * 0.25, radius * 0.85, radius * 0.65, radius * 0.55, { shadow: false });
   lidCap.rotation.x = -Math.PI * 0.36;
   group.add(eyelid);
 
@@ -439,7 +461,6 @@ export function setIrEyeShine(model, intensity = 0) {
   }
 }
 
-// Keep backward-compatible names pointing to uncannyEyeRig / setIrEyeShine
 export const mascotEyeRig = uncannyEyeRig;
 export function setEndoEyes(model, active = false) {
   setIrEyeShine(model, active ? 0.92 : 0.0);

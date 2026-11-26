@@ -35,7 +35,7 @@ function program(gl, vertex, fragment) {
   return { handle, uniforms };
 }
 
-const SHADOW_SIZE = 384;
+const SHADOW_SIZE = 768;
 
 const clipPlanes = (matrix) => {
   const planes = [];
@@ -55,6 +55,10 @@ export class Renderer {
     this.postFragment = postFragment;
     this.gl = canvas.getContext('webgl2', { alpha: false, antialias: false });
     if (!this.gl) throw new Error('WebGL 2 wird von diesem Browser nicht unterstützt.');
+    this.anisoExt = this.gl.getExtension('EXT_texture_filter_anisotropic')
+      || this.gl.getExtension('MOZ_EXT_texture_filter_anisotropic')
+      || this.gl.getExtension('WEBKIT_EXT_texture_filter_anisotropic');
+    this.maxAniso = this.anisoExt ? Math.min(8, this.gl.getParameter(this.anisoExt.MAX_TEXTURE_MAX_ANISOTROPY_EXT) || 4) : 1;
     this.shadowTransform = mat4.create();
     this.shadowView = mat4.create();
     this.shadowProjection = mat4.create();
@@ -113,15 +117,16 @@ export class Renderer {
   resize(width, height, renderHeight) {
     const gl = this.gl;
     if (gl.isContextLost()) return;
-    const dpr = Math.min(window.devicePixelRatio || 1, 1.25,
-      Math.sqrt(1450000 / (width * height)), 1.45 * renderHeight / height);
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.5,
+      Math.sqrt(2100000 / Math.max(1, width * height)));
     const outputWidth = Math.round(width * dpr);
     const outputHeight = Math.round(height * dpr);
     if (this.canvas.width !== outputWidth || this.canvas.height !== outputHeight) {
       this.canvas.width = outputWidth;
       this.canvas.height = outputHeight;
     }
-    const w = Math.max(1, Math.round(renderHeight * width / height)), h = renderHeight;
+    const clampedH = Math.min(outputHeight, renderHeight);
+    const w = Math.max(1, Math.round(clampedH * width / height)), h = Math.max(1, clampedH);
     if (w === this.targetWidth && h === this.targetHeight) return;
     this.targetWidth = w;
     this.targetHeight = h;
@@ -178,6 +183,9 @@ export class Renderer {
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, texture.magFilter === 'nearest' ? gl.NEAREST : gl.LINEAR);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, texture.wrapS === 'repeat' ? gl.REPEAT : gl.CLAMP_TO_EDGE);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, texture.wrapT === 'repeat' ? gl.REPEAT : gl.CLAMP_TO_EDGE);
+      if (mipmaps && this.anisoExt && this.maxAniso > 1) {
+        gl.texParameterf(gl.TEXTURE_2D, this.anisoExt.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(this.maxAniso, texture.anisotropy || 4));
+      }
     }
     texture.needsUpdate = false;
     this.textures.set(texture, gpu);

@@ -82,6 +82,19 @@ export function stepTom(run, dt) {
     t.hatchFlash = Math.max(0, (t.hatchFlash || 0) - dt * 0.5);
   }
 
+  // Directional breathing & wet glass tapping cues outside Right Door or Back Pickup Hatch!
+  if ((t.room === 'right_door' && !run.rightDoor) || t.room === 'back_hatch') {
+    const isRear = t.room === 'back_hatch';
+    t.breathCueTimer = (t.breathCueTimer ?? 0.95) - dt * (run.listening ? 1.85 : 1.0);
+    if (t.breathCueTimer <= 0) {
+      t.breathCueTimer = run.listening ? 1.55 : 2.55;
+      emit(run, 'door_breath', { side: 'right', who: 'tom', rear: isRear, loud: Boolean(run.listening) });
+      if (isRear || run.rng() < 0.45) {
+        emit(run, 'glass_tap', { side: 'right', who: 'tom', rear: isRear, loud: Boolean(run.listening) });
+      }
+    }
+  }
+
   // Acoustic Risk/Reward: noisy prep equipment & unbagged fries accelerate Tom!
   const noiseAccel = 1 + (run.roomNoise || 0) * 1.18 + (run.orders?.active?.fryerState === 'ready' ? 0.35 : 0);
   t.timer -= dt * noiseAccel;

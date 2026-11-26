@@ -203,6 +203,94 @@ function bakeFoleyBuffers(ctx) {
         out[i] = lub + dub;
       }
     }),
+
+    // FNaF-4 Close-Up Raspy Human Breathing right outside doorway (two-phase wet inhale + hollow exhale)
+    closeBreath: makeBuf(1.18, (out, len) => {
+      let lp1 = 0;
+      let lp2 = 0;
+      let lp3 = 0;
+      for (let i = 0; i < len; i++) {
+        const t = i / sr;
+        const n = Math.random() * 2 - 1;
+        lp1 += 0.14 * (n - lp1);
+        lp2 += 0.045 * (n - lp2);
+        lp3 += 0.015 * (n - lp3);
+        const vocal = (lp1 - lp2) * 1.65 + (lp2 - lp3) * 1.1;
+        const inhale = t < 0.48 ? Math.sin((t / 0.48) * Math.PI) * 0.72 : 0;
+        const exhale = t > 0.56 ? Math.sin(((t - 0.56) / 0.62) * Math.PI) * 0.95 : 0;
+        const rasp = 0.78 + 0.22 * Math.sin(2 * Math.PI * 38 * t);
+        const throat = Math.sin(2 * Math.PI * (t < 0.5 ? 210 : 165) * t) * 0.06;
+        out[i] = Math.tanh((vocal * rasp + throat) * (inhale + exhale) * 1.7);
+      }
+    }),
+
+    // Anton's muffled dual-pulse smartphone vibration buzz in the dark left hallway
+    phoneBuzz: makeBuf(0.72, (out, len) => {
+      for (let i = 0; i < len; i++) {
+        const t = i / sr;
+        const p1 = (t >= 0.0 && t <= 0.24) ? Math.sin((t / 0.24) * Math.PI) : 0;
+        const p2 = (t >= 0.38 && t <= 0.64) ? Math.sin(((t - 0.38) / 0.26) * Math.PI) : 0;
+        const env = p1 + p2;
+        const motor = Math.sin(2 * Math.PI * 148 * t) * 0.55
+          + Math.sin(2 * Math.PI * 296 * t) * 0.32
+          + Math.sin(2 * Math.PI * 442 * t) * 0.14;
+        const rattle = (Math.random() * 2 - 1) * 0.12;
+        out[i] = Math.tanh((motor + rattle) * env * 1.35);
+      }
+    }),
+
+    // Tom's three eerie dry knuckle taps on wet window/hatch glass
+    glassTap: makeBuf(0.68, (out, len) => {
+      const taps = [0.02, 0.21, 0.40];
+      for (let i = 0; i < len; i++) {
+        const t = i / sr;
+        let s = 0;
+        for (const t0 of taps) {
+          if (t >= t0) {
+            const dt = t - t0;
+            const ring = Math.sin(2 * Math.PI * 1240 * dt) * 0.45
+              + Math.sin(2 * Math.PI * 2410 * dt) * 0.28
+              + Math.sin(2 * Math.PI * 620 * dt) * 0.35;
+            s += ring * Math.exp(-dt * 62);
+          }
+        }
+        out[i] = Math.tanh(s * 1.6);
+      }
+    }),
+
+    // Classic FNaF Freddy-poster squeaky nose HONK!
+    posterHonk: makeBuf(0.24, (out, len) => {
+      let ph = 0;
+      for (let i = 0; i < len; i++) {
+        const t = i / sr;
+        const freq = 620 + Math.sin((t / 0.24) * Math.PI) * 340 - t * 420;
+        ph += (2 * Math.PI * freq) / sr;
+        const env = Math.sin((t / 0.24) * Math.PI) * Math.exp(-t * 4.5);
+        out[i] = Math.tanh((Math.sin(ph) * 0.65 + Math.sin(ph * 2.02) * 0.35 + Math.sin(ph * 3.0) * 0.18) * env * 1.6);
+      }
+    }),
+
+    // Tiny dusty rubber duck squeak
+    duckSqueak: makeBuf(0.22, (out, len) => {
+      let ph = 0;
+      for (let i = 0; i < len; i++) {
+        const t = i / sr;
+        const freq = 1480 + Math.sin((t / 0.22) * Math.PI) * 620;
+        ph += (2 * Math.PI * freq) / sr;
+        const env = Math.sin((t / 0.22) * Math.PI) * Math.exp(-t * 5.0);
+        out[i] = Math.tanh((Math.sin(ph) * 0.72 + Math.sin(ph * 2) * 0.25) * env * 1.4);
+      }
+    }),
+
+    // Crisp Spezi aluminum pull-tab snap + carbonated fizz
+    speziOpen: makeBuf(0.46, (out, len) => {
+      for (let i = 0; i < len; i++) {
+        const t = i / sr;
+        const tab = Math.sin(2 * Math.PI * 2450 * t) * Math.exp(-t * 90) * 0.65;
+        const fizz = t > 0.03 ? (Math.random() * 2 - 1) * Math.exp(-(t - 0.03) * 8.5) * 0.45 : 0;
+        out[i] = Math.tanh((tab + fizz) * 1.4);
+      }
+    }),
   };
 }
 
@@ -225,6 +313,7 @@ export class Soundscape {
     this.overrideSource = null;
 
     this.fanGain = null;
+    this.rainGain = null;
     this.fryerGain = null;
     this.slicerGain = null;
     this.cctvGain = null;
@@ -373,6 +462,22 @@ export class Soundscape {
     fanAir.connect(fanFilter).connect(fanAirGain).connect(this.fanGain);
     fanAir.start();
     blades.start();
+
+    // Distant night rain drumming against wet Imbiss glass (heightens pure-sound silence)
+    this.rainGain = ctx.createGain();
+    this.rainGain.gain.value = 0;
+    this.rainGain.connect(this.master);
+    const rainSrc = ctx.createBufferSource();
+    rainSrc.buffer = this.noise;
+    rainSrc.loop = true;
+    const rainHp = ctx.createBiquadFilter();
+    rainHp.type = 'highpass';
+    rainHp.frequency.value = 1150;
+    const rainLp = ctx.createBiquadFilter();
+    rainLp.type = 'lowpass';
+    rainLp.frequency.value = 4200;
+    rainSrc.connect(rainHp).connect(rainLp).connect(this.rainGain);
+    rainSrc.start(0, 0.72);
 
     // Steam exhaust hiss loop
     this.steamGain = ctx.createGain();
@@ -790,12 +895,24 @@ export class Soundscape {
     const disrupted = camera && feedIsInterrupted(run);
     const venting = active && (run.thermal?.ventingUntil ?? 0) > run.time;
     const underDesk = active && run.viewState === 'under_desk';
+    const listening = active && Boolean(run.listening) && !camera && !underDesk;
     const holdingBreath = underDesk && Boolean(run.holdingBreath);
     const frying = active && run.orders?.active?.fryerState === 'frying';
 
-    // Fan quieter when turned away or under desk
-    const fanTarget = !active || run.breakerTripped ? 0 : camera ? 0.055 : underDesk ? 0.09 : 0.18;
-    this.fanGain.gain.setTargetAtTime(fanTarget, t, 0.08);
+    // Fan completely silent during Listening Mode (LAUSCHEN) or Breaker Trip so breathing cuts through!
+    const fanTarget = !active || run.breakerTripped || listening ? 0 : camera ? 0.05 : underDesk ? 0.08 : 0.175;
+    this.fanGain.gain.setTargetAtTime(fanTarget, t, listening ? 0.05 : 0.09);
+
+    if (this.rainGain) {
+      const rainTarget = !this.enabled
+        ? 0
+        : active
+          ? (camera ? 0.008 : listening ? 0.062 : underDesk ? 0.014 : 0.028)
+          : this.activity === 'title'
+            ? 0.022
+            : 0;
+      this.rainGain.gain.setTargetAtTime(rainTarget, t, 0.14);
+    }
 
     if (this.steamGain) {
       this.steamGain.gain.setTargetAtTime(venting ? (camera ? 0.07 : 0.24) : 0, t, 0.06);
@@ -805,23 +922,28 @@ export class Soundscape {
       this.fryerGain.gain.setTargetAtTime(fryLevel, t, 0.08);
     }
 
-    // Ear-pressure 420 Hz lowpass under desk holding breath; ~620 Hz during loud prep/steam!
+    // Ear-pressure 420 Hz lowpass under desk holding breath; crystal 18 kHz open ear during Listening Mode!
     if (this.cuesFilter) {
       const cutoff = holdingBreath
         ? 420
         : underDesk
           ? 920
-          : (venting || (active && (run.roomNoise || 0) > 0.45)) && !camera
-            ? 620
-            : 16000;
-      this.cuesFilter.frequency.setTargetAtTime(cutoff, t, 0.08);
+          : listening
+            ? 18000
+            : (venting || (active && (run.roomNoise || 0) > 0.45)) && !camera
+              ? 620
+              : 16000;
+      this.cuesFilter.frequency.setTargetAtTime(cutoff, t, 0.07);
     }
 
-    // Subtle heartbeat while crouched under desk holding breath!
+    // Subtle heartbeat while crouched under desk holding breath OR in dead-silent Listening Mode!
     if (holdingBreath && t >= this.heartbeatAt) {
       const stress = 1 - (run.breath ?? 100) / 100;
       this.heartbeatAt = t + Math.max(0.48, 0.88 - stress * 0.36);
       this.playSample(this.foley?.heartbeat, 0.26 + stress * 0.22, 0, 0, 1 + stress * 0.12);
+    } else if (listening && t >= this.heartbeatAt) {
+      this.heartbeatAt = t + 1.18;
+      this.playSample(this.foley?.heartbeat, 0.11, 0, 0, 0.92);
     }
 
     this.cctvGain.gain.setTargetAtTime(camera ? (disrupted ? 0.042 : 0.009) : 0, t, 0.05);
@@ -901,22 +1023,24 @@ export class Soundscape {
     };
     const p = profiles[who] ?? profiles.torge;
 
+    // 0. Immediate razor-sharp metallic snap transient (0 ms impact)
+    this.burst(3400, 0.9, 0.14, 0.68, 0, 0, { attack: 0.002, distort: true, wet: 0.25 });
     // 1. Sub-bass chest slam
-    this.tone(82, 34, 0.95, 0.72, 0, 0, 'sine', { distort: true, wet: 0.35 });
+    this.tone(86, 32, 0.98, 0.78, 0, 0, 'sine', { distort: true, wet: 0.35 });
     // 2. Distorted mid roar + dissonant formant screech
-    this.tone(p.base, p.base * 0.78, 1.05, 0.56, 0, 0, 'sawtooth', {
+    this.tone(p.base, p.base * 0.76, 1.08, 0.60, 0, 0, 'sawtooth', {
       formants: p.formants,
       distort: true,
-      wet: 0.42,
+      wet: 0.44,
     });
-    this.tone(p.top, p.top * 0.68, 0.92, 0.42, -0.18, 0.01, 'sawtooth', { distort: true, wet: 0.45 });
-    this.tone(p.top * 1.07, p.top * 0.74, 0.88, 0.38, 0.18, 0.02, 'square', { distort: true, wet: 0.45 });
-    this.burst(1950, 0.8, 0.96, 0.52, 0, 0, { attack: 0.004, distort: true, wet: 0.36 });
+    this.tone(p.top, p.top * 0.66, 0.94, 0.46, -0.22, 0.008, 'sawtooth', { distort: true, wet: 0.48 });
+    this.tone(p.top * 1.09, p.top * 0.72, 0.90, 0.42, 0.22, 0.015, 'square', { distort: true, wet: 0.48 });
+    this.burst(2050, 0.78, 0.98, 0.56, 0, 0, { attack: 0.003, distort: true, wet: 0.38 });
 
-    if (p.scrape) this.playSample(this.foley?.castIronScrape, 0.55, 0.15, 0.02, 1.15, { distort: true });
-    if (p.cans) this.playSample(this.foley?.canClink, 0.52, -0.2, 0.03, 0.95, { distort: true });
-    if (p.cloth) this.playSample(this.foley?.wetMascotRub, 0.65, 0, 0, 1.1, { distort: true });
-    if (p.slam) this.footImpact(0.75, 0, 0.02, true);
+    if (p.scrape) this.playSample(this.foley?.castIronScrape, 0.58, 0.15, 0.015, 1.18, { distort: true });
+    if (p.cans) this.playSample(this.foley?.canClink, 0.56, -0.2, 0.025, 0.95, { distort: true });
+    if (p.cloth) this.playSample(this.foley?.wetMascotRub, 0.68, 0, 0, 1.12, { distort: true });
+    if (p.slam) this.footImpact(0.78, 0, 0.015, true);
   }
 
   play(event) {
@@ -926,6 +1050,61 @@ export class Soundscape {
     const { pan: sidePan, behindListener } = computeSpatialAudioParams(baseSide, this.viewState, this.lookSmooth, isRear);
 
     switch (event.kind) {
+      case 'listen_toggle':
+        this.playSample(this.foley?.cassetteClick, 0.22, 0, 0, event.on ? 0.88 : 1.18);
+        if (event.on) {
+          this.tone(180, 72, 0.18, 0.07, 0, 0.02, 'sine');
+        }
+        break;
+      case 'door_breath': {
+        const vol = event.loud ? 0.54 : 0.24;
+        const rate = event.who === 'anton' ? 1.08 : event.who === 'tom' ? 0.94 : 0.82;
+        this.playSample(this.foley?.closeBreath, vol, sidePan, 0, rate, {
+          worldCue: true,
+          wet: event.loud ? 0.24 : 0.14,
+          rearOccluded: behindListener,
+        });
+        break;
+      }
+      case 'phone_buzz': {
+        const vol = event.loud ? 0.42 : 0.22;
+        this.playSample(this.foley?.phoneBuzz, vol, sidePan, 0, 0.98 + Math.random() * 0.06, {
+          worldCue: true,
+          wet: 0.22,
+          rearOccluded: behindListener,
+        });
+        break;
+      }
+      case 'glass_tap': {
+        const vol = event.loud ? 0.48 : 0.26;
+        this.playSample(this.foley?.glassTap, vol, sidePan, 0, 0.96 + Math.random() * 0.08, {
+          worldCue: true,
+          wet: 0.34,
+          rearOccluded: behindListener,
+        });
+        break;
+      }
+      case 'torge_scrape': {
+        const vol = event.close ? 0.50 : 0.26;
+        const centerSpatial = computeSpatialAudioParams(0, this.viewState, this.lookSmooth, false);
+        this.playSample(this.foley?.castIronScrape, vol, centerSpatial.pan, 0, event.close ? 0.86 : 0.96, {
+          worldCue: true,
+          wet: 0.56,
+          rearOccluded: centerSpatial.behindListener,
+        });
+        break;
+      }
+      case 'thunder': {
+        const pan = (Math.random() - 0.5) * 0.7;
+        this.burst(980, 0.7, 0.22, 0.34, pan, 0, { attack: 0.015, wet: 0.65 });
+        this.burst(190, 0.6, 1.95, 0.52, -pan * 0.5, 0.08, { attack: 0.12, wet: 0.72 });
+        this.tone(72, 34, 1.6, 0.34, pan * 0.4, 0.05, 'sine', { wet: 0.5 });
+        break;
+      }
+      case 'signal_storm_start':
+        this.burst(2150, 0.85, 0.48, 0.38, 0, 0, { attack: 0.008, distort: true, wet: 0.3 });
+        this.tone(185, 62, 0.62, 0.28, 0, 0.02, 'sawtooth', { distort: true, wet: 0.35 });
+        break;
       case 'whip_turn':
         this.burst(420, 1.1, 0.16, 0.22, event.to === 'back' ? 0.3 : -0.3, 0, { attack: 0.02 });
         break;
@@ -1160,7 +1339,7 @@ export class Soundscape {
         this.burst(560, 1.35, 0.55, 0.28, sidePan, 0, { attack: 0.12, wet: 0.6, rearOccluded: behindListener });
         break;
       case 'office_breath':
-        this.burst(740, 1.15, 0.59, 0.26, sidePan, 0, { attack: 0.17, wet: 0.22 });
+        this.playSample(this.foley?.closeBreath, 0.36, sidePan, 0, 0.92, { worldCue: true, wet: 0.22 });
         break;
       case 'hauke_hum': {
         const strength = event.loud ? 0.20 : 0.08;
@@ -1275,14 +1454,16 @@ export class Soundscape {
         this.burst(1150, 0.65, 1.2, 0.26, 0, 0, { attack: 0.02 });
         break;
       case 'honk':
+        this.playSample(this.foley?.posterHonk, 0.36, 0, 0, 1.0 + (Math.random() - 0.5) * 0.06, { wet: 0.18 });
+        break;
       case 'duck_squeak':
-        this.playSample(this.foley?.cassetteClick, 0.18, 0, 0, 1.2);
+        this.playSample(this.foley?.duckSqueak, 0.34, -0.18, 0, 0.96 + Math.random() * 0.08, { wet: 0.14 });
         break;
       case 'spezi_sip':
-        this.burst(3600, 1.4, 0.28, 0.20, 0.22, 0);
+        this.playSample(this.foley?.speziOpen, 0.38, 0.24, 0, 1.0, { wet: 0.12 });
         break;
       case 'spezi_empty':
-        this.playSample(this.foley?.canClink, 0.26, 0.22, 0, 1.2);
+        this.playSample(this.foley?.canClink, 0.28, 0.22, 0, 1.2);
         break;
       case 'ambience':
         this.ambience(event.cam, event.tense);

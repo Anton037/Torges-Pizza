@@ -66,20 +66,93 @@ export function doorButtonBoxModel(side = 'left') {
 }
 
 /**
- * Center Service Pass-Through Stainless Exhaust Hood & Hanging Aluminum Ticket Rail.
+ * Center Service Pass-Through Stainless Exhaust Hood, Hanging Ticket Rail,
+ * and Translucent Grease-Stained PVC Butcher Strip Curtains!
  */
 export function centerPassThroughHoodModel(steelMat) {
   const g = new GL.Group();
-  const darkBaffle = endoMaterial(0x222834);
+  const darkBaffle = endoMaterial(0x181c26);
   const paper = material(0xe4dcc8, 0.85, 0.02);
-  piece(g, solid, steelMat, 0, 2.72, -3.02, 2.35, 0.52, 0.58, { shadow: true });
-  piece(g, solid, darkBaffle, 0, 2.45, -2.95, 2.15, 0.04, 0.42, { shadow: false });
+  const redExit = emissive(0xd82032);
+  piece(g, solid, steelMat, 0, 2.74, -3.02, 2.38, 0.54, 0.62, { shadow: true });
+  piece(g, solid, darkBaffle, 0, 2.45, -2.95, 2.18, 0.04, 0.46, { shadow: false });
+  // Dim red "KÜCHE / AUSGABE" pilot indicator strip on hood face
+  piece(g, solid, redExit, 0.86, 2.66, -2.70, 0.24, 0.045, 0.015, { shadow: false });
   // Hanging ticket slide rail across the top of the open pass-through
-  piece(g, solid, steelMat, 0, 2.16, -2.92, 2.18, 0.045, 0.03, { shadow: false });
-  for (const tx of [-0.68, -0.18, 0.44]) {
-    piece(g, solid, paper, tx, 2.06, -2.91, 0.11, 0.16, 0.006, { shadow: false }).rotation.z = tx * 0.08;
+  piece(g, solid, steelMat, 0, 2.18, -2.92, 2.18, 0.045, 0.03, { shadow: false });
+  for (const tx of [-0.72, -0.22, 0.36, 0.74]) {
+    piece(g, solid, paper, tx, 2.08, -2.91, 0.10, 0.16, 0.006, { shadow: false }).rotation.z = tx * 0.09;
   }
   return g;
+}
+
+/**
+ * Translucent hanging PVC butcher strip curtains along the edges of the dark Center Pass-Through.
+ */
+export function butcherStripCurtainModel() {
+  const root = new GL.Group();
+  const stripMat = new GL.MeshStandardMaterial({
+    color: 0xaab4a8,
+    transparent: true,
+    opacity: 0.22,
+    roughness: 0.26,
+    metalness: 0.1,
+  });
+  const strips = [];
+  for (const sx of [-0.94, -0.72, 0.72, 0.94]) {
+    const s = piece(root, solid, stripMat, sx, 1.30, -3.14, 0.21, 1.92, 0.012, { shadow: false, receive: false });
+    strips.push(s);
+  }
+  return { root, strips };
+}
+
+/**
+ * Lived-In 3:00 AM Front Security Counter Clutter:
+ * - Clickable chilled Spezi can (propKind: 'spezi')
+ * - Clickable tiny dusty rubber duck (propKind: 'duck')
+ * - Ketchup & Garlic-Sauce squeeze bottles, stainless napkin dispenser, and metal receipt spike!
+ */
+export function deskClutterModel() {
+  const root = new GL.Group();
+  const steel = endoMaterial(0x748092);
+  const redSauce = vinylMaterial(0x9a1c24, 0.44, 0.06);
+  const garlicSauce = vinylMaterial(0xd8d0be, 0.48, 0.04);
+  const paper = material(0xe4dcc8, 0.85, 0.02);
+  const duckYellow = vinylMaterial(0xc29822, 0.56, 0.04);
+  const duckBill = vinylMaterial(0xc45618, 0.52, 0.04);
+
+  // Clickable Spezi Can right of fan
+  const spezi = speziCanMesh();
+  spezi.position.set(0.46, 0.92, -1.94);
+  spezi.rotation.y = -0.42;
+  spezi.userData.propKind = 'spezi';
+  root.add(spezi);
+
+  // Clickable tiny dusty rubber duck beside phone
+  const miniDuck = new GL.Group();
+  miniDuck.position.set(0.84, 0.92, -1.96);
+  miniDuck.rotation.y = -0.35;
+  miniDuck.userData.propKind = 'duck';
+  piece(miniDuck, orb, duckYellow, 0, 0.042, 0, 0.046, 0.038, 0.056, { shadow: true });
+  piece(miniDuck, orb, duckYellow, 0, 0.088, 0.022, 0.032, 0.030, 0.032, { shadow: false });
+  piece(miniDuck, solid, duckBill, 0, 0.082, 0.056, 0.024, 0.012, 0.026, { shadow: false });
+  root.add(miniDuck);
+
+  // Ketchup & Knoblauchsoße squeeze bottles on left-front corner
+  piece(root, round, redSauce, -1.30, 1.01, -1.86, 0.032, 0.16, 0.032, { shadow: true });
+  piece(root, tapered, redSauce, -1.30, 1.11, -1.86, 0.018, 0.05, 0.018, { shadow: false });
+  piece(root, round, garlicSauce, -1.21, 1.00, -1.92, 0.032, 0.15, 0.032, { shadow: true });
+  piece(root, tapered, garlicSauce, -1.21, 1.10, -1.92, 0.018, 0.05, 0.018, { shadow: false });
+
+  // Brushed stainless napkin dispenser + impaled receipt spike
+  piece(root, roundedBox(0.14, 0.16, 0.10, 0.012, 1), steel, 0.64, 1.00, -2.28, 1, 1, 1, { shadow: true });
+  piece(root, round, steel, 0.24, 0.93, -2.26, 0.048, 0.016, 0.048, { shadow: false });
+  piece(root, round, steel, 0.24, 1.02, -2.26, 0.004, 0.17, 0.004, { shadow: false });
+  for (let i = 0; i < 4; i++) {
+    piece(root, solid, paper, 0.24, 0.96 + i * 0.018, -2.26, 0.085, 0.004, 0.095, { shadow: false }).rotation.y = i * 0.42;
+  }
+
+  return { root, spezi, miniDuck };
 }
 
 /**
@@ -89,22 +162,24 @@ export function donerSpitModel() {
   const root = new GL.Group();
   root.userData.propKind = 'prep_doner';
   const steel = endoMaterial(0x7d8a9e);
-  const darkSteel = endoMaterial(0x222834);
-  const meat1 = vinylMaterial(0x6e3218, 0.62, 0.04);
-  const meat2 = vinylMaterial(0x4f2210, 0.68, 0.04);
-  const coil = emissive(0xd8521c);
+  const darkSteel = endoMaterial(0x1c222e);
+  const meat1 = vinylMaterial(0x6c3016, 0.56, 0.06);
+  const meat2 = vinylMaterial(0x4a1d0d, 0.64, 0.05);
+  const sear = vinylMaterial(0x2e1008, 0.72, 0.04);
+  const coil = emissive(0xf25c1c);
 
-  piece(root, roundedBox(0.64, 0.10, 0.54, 0.02, 1), darkSteel, 0, 0.05, 0, 1, 1, 1, { shadow: true });
-  piece(root, roundedBox(0.58, 1.18, 0.10, 0.02, 1), steel, 0, 0.68, -0.22, 1, 1, 1, { shadow: true });
+  piece(root, roundedBox(0.66, 0.10, 0.56, 0.02, 2), darkSteel, 0, 0.05, 0, 1, 1, 1, { shadow: true });
+  piece(root, roundedBox(0.60, 1.22, 0.12, 0.02, 2), steel, 0, 0.68, -0.22, 1, 1, 1, { shadow: true });
   for (let i = 0; i < 3; i++) {
-    piece(root, solid, coil, 0, 0.34 + i * 0.30, -0.16, 0.40, 0.14, 0.02);
+    piece(root, solid, coil, 0, 0.34 + i * 0.30, -0.15, 0.42, 0.15, 0.02);
   }
   const spit = new GL.Group();
   spit.position.set(0, 0.10, 0.03);
   piece(spit, round, steel, 0, 0.58, 0, 0.026, 1.18, 0.026, { shadow: false });
-  piece(spit, tapered, meat1, 0, 0.54, 0, 0.24, 0.72, 0.24, { shadow: true });
-  for (let i = 0; i < 4; i++) {
-    piece(spit, round, i % 2 === 0 ? meat2 : meat1, 0, 0.26 + i * 0.15, 0, 0.22 - i * 0.015, 0.05, 0.22 - i * 0.015, { shadow: false });
+  piece(spit, tapered, meat1, 0, 0.54, 0, 0.24, 0.74, 0.24, { shadow: true });
+  for (let i = 0; i < 6; i++) {
+    const r = 0.232 - i * 0.012;
+    piece(spit, round, i % 3 === 0 ? sear : i % 2 === 0 ? meat2 : meat1, 0, 0.22 + i * 0.11, 0, r, 0.048, r, { shadow: false });
   }
   root.add(spit);
 
@@ -116,7 +191,7 @@ export function donerSpitModel() {
   root.add(slicer);
 
   const statusLedMat = emissive(0x283430);
-  piece(root, solid, statusLedMat, 0, 1.29, -0.18, 0.38, 0.035, 0.03);
+  piece(root, solid, statusLedMat, 0, 1.30, -0.17, 0.38, 0.035, 0.03);
   return { root, spit, slicer, statusLedMat };
 }
 

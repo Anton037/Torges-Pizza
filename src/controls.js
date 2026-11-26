@@ -136,6 +136,9 @@ export class Controls {
       } else if (event.code === 'KeyF') {
         event.preventDefault();
         this.actions.flashlight?.();
+      } else if (event.code === 'KeyL') {
+        event.preventDefault();
+        this.actions.listen?.();
       } else if (event.code === 'KeyQ') {
         event.preventDefault();
         this.actions.leftDoor?.();

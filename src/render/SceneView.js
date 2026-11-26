@@ -19,6 +19,7 @@ import {
   batchStaticGroup,
   brassMaterial,
   color,
+  createVolumetricBeam,
   emissive,
   endoMaterial,
   material,
@@ -33,8 +34,10 @@ import {
 import {
   breakerBoxModel,
   buildDeskCosmeticsGroup,
+  butcherStripCurtainModel,
   centerPassThroughHoodModel,
   crateMesh,
+  deskClutterModel,
   deskFanModel,
   donerSpitModel,
   doorButtonBoxModel,
@@ -63,20 +66,20 @@ import {
 } from './textures.js';
 
 const CAMERA_FILL_COLORS = {
-  '1A': 0xe0a15d, // warm service counter
-  '1C': 0xb15764, // curtain and exit glow
-  '2A': 0x8ca6c5,
-  '2B': 0x94afd4,
-  '4A': 0xcab16b,
-  '4B': 0xa5bd9a,
+  '1A': 0xd88844,
+  '1C': 0x9c3e4c,
+  '2A': 0x6e88a8,
+  '2B': 0x7692b6,
+  '4A': 0xb09452,
+  '4B': 0x86a07c,
 };
 
 const SCARE_SHOTS = {
-  anton: { headY: 1.72, fromX: -0.65, stopZ: -0.44, speed: 14, shake: 0.44 },
-  tom: { headY: 1.58, fromX: 0.65, stopZ: -0.46, speed: 13, shake: 0.38 },
-  hauke: { headY: 1.78, fromX: -0.38, stopZ: -0.58, speed: 15, shake: 0.95 },
-  torge: { headY: 1.66, fromX: 0.08, stopZ: -0.46, speed: 12, shake: 0.36 },
-  duck: { headY: 1.64, fromX: 0.04, stopZ: -0.50, speed: 18, shake: 0.42 },
+  anton: { headY: 1.72, fromX: -0.58, stopZ: -0.36, speed: 15, shake: 0.48 },
+  tom: { headY: 1.58, fromX: 0.58, stopZ: -0.38, speed: 14, shake: 0.42 },
+  hauke: { headY: 1.82, fromX: -0.34, stopZ: -0.50, speed: 16, shake: 0.96 },
+  torge: { headY: 1.66, fromX: 0.06, stopZ: -0.38, speed: 13, shake: 0.40 },
+  duck: { headY: 1.64, fromX: 0.04, stopZ: -0.42, speed: 19, shake: 0.46 },
 };
 
 export class SceneView {
@@ -95,11 +98,11 @@ export class SceneView {
     this.canvas = canvas;
     this.renderer = new GL.Renderer(canvas, postFragment);
     this.mobileGraphics = window.matchMedia('(pointer: coarse)').matches;
-    this.renderHeight = this.mobileGraphics ? 360 : 440;
-    this.qualityHoldUntil = performance.now() + 2200;
+    this.renderHeight = this.mobileGraphics ? 540 : 720;
+    this.qualityHoldUntil = performance.now() + 2600;
     this.scene = new GL.Scene();
-    this.scene.background = color(0x040507);
-    this.scene.fog = new GL.FogExp2(0x050609, 0.068);
+    this.scene.background = color(0x020305);
+    this.scene.fog = new GL.FogExp2(0x030407, 0.095);
 
     this.camera = new GL.PerspectiveCamera(56, 16 / 9, 0.08, 38);
     this.camera.rotation.order = 'YXZ';
@@ -107,6 +110,7 @@ export class SceneView {
     this._ndc = new GL.Vector2();
     this._camDir = new GL.Vector3();
     this.clickables = [];
+    this.fanSpinAngle = 0;
 
     // Performance telemetry
     this.fpsFrames = 0;
@@ -290,17 +294,26 @@ export class SceneView {
   // ==================== TITLE SCREEN 3:00 AM IMBISS DIORAMA ====================
   buildTitleStage() {
     const g = this.titleRoot;
-    g.add(new GL.AmbientLight(0x1a2029, 0.48));
+    g.add(new GL.AmbientLight(0x10151e, 0.12));
 
-    this.titleSpot = new GL.SpotLight(0xdce8f0, 24, 14, 0.52, 0.72, 1.3);
-    this.titleSpot.position.set(1.15, 3.25, 2.35);
-    this.titleSpot.target.position.set(0.92, 1.38, -1.35);
+    this.titleSpot = new GL.SpotLight(0xcfe4f5, 32, 13, 0.42, 0.78, 1.35);
+    this.titleSpot.position.set(0.95, 3.30, 1.85);
+    this.titleSpot.target.position.set(0.88, 1.38, -1.25);
     this.titleSpot.castShadow = true;
     g.add(this.titleSpot, this.titleSpot.target);
 
-    const warmSpitGlow = new GL.PointLight(0xf17a30, 14, 6.5, 1.7);
-    warmSpitGlow.position.set(2.35, 1.35, -2.1);
+    const warmSpitGlow = new GL.PointLight(0xf26422, 16, 6.2, 1.65);
+    warmSpitGlow.position.set(2.15, 1.40, -2.05);
     g.add(warmSpitGlow);
+
+    const crimsonRim = new GL.PointLight(0x9a1826, 6.5, 5.2, 1.7);
+    crimsonRim.position.set(-0.65, 2.25, -2.2);
+    g.add(crimsonRim);
+
+    const titleBeam = createVolumetricBeam(0.16, 1.38, 3.2, 0xb8d4e6, 0.036);
+    titleBeam.position.set(0.92, 1.68, -0.75);
+    titleBeam.rotation.x = 0.24;
+    g.add(titleBeam);
 
     const staticStage = new GL.Group();
     const wallMat = this.makeWallMaterial();
@@ -309,41 +322,49 @@ export class SceneView {
     const neonMat = new GL.MeshBasicMaterial({ map: this.neonStageTex });
     piece(staticStage, solid, floorMat, 0, -0.05, -1.0, 9.2, 0.1, 6.2);
     piece(staticStage, solid, wallMat, 0, 1.8, -3.2, 9.6, 4.0, 0.2);
-    piece(staticStage, solid, steelMat, 1.2, 0.45, -2.35, 4.6, 0.9, 0.75);
-    piece(staticStage, solid, neonMat, 0.92, 2.65, -3.06, 2.45, 0.78, 0.06);
+    piece(staticStage, solid, steelMat, 1.2, 0.45, -2.35, 4.8, 0.9, 0.82);
+    piece(staticStage, solid, neonMat, 0.08, 2.62, -3.06, 2.55, 0.80, 0.06);
+    // Overhead dark steel exhaust hood & grime boxes for lived-in depth
+    piece(staticStage, solid, endoMaterial(0x161a22), 2.15, 2.62, -2.35, 1.6, 0.56, 0.9);
+    const titleCrate = crateMesh(0x223e5c);
+    titleCrate.position.set(-0.95, 0, -2.35);
+    staticStage.add(titleCrate);
+    const titleCan = speziModel();
+    titleCan.position.set(0.28, 0.90, -2.12);
+    staticStage.add(titleCan);
     batchStaticGroup(g, staticStage, { castShadow: true, receiveShadow: true });
 
     this.titleSpit = donerSpitModel();
-    this.titleSpit.root.position.set(2.35, 0.90, -2.35);
+    this.titleSpit.root.position.set(2.15, 0.90, -2.32);
     this.titleSpit.root.rotation.y = -0.45;
     g.add(this.titleSpit.root);
 
-    this.titleDust = dustParticlesModel(40);
+    this.titleDust = dustParticlesModel(56);
     g.add(this.titleDust);
 
     this.titleTorge = chefTorgeModel();
-    this.titleTorge.root.position.set(0.88, 0.0, -1.25);
+    this.titleTorge.root.position.set(0.86, 0.0, -1.15);
     this.titleTorge.root.rotation.y = -0.22;
     g.add(this.titleTorge.root);
 
     this.titleAnton = lostAntonModel();
-    this.titleAnton.root.position.set(0.88, 0.0, -1.25);
+    this.titleAnton.root.position.set(0.86, 0.0, -1.15);
     this.titleAnton.root.rotation.y = -0.18;
-    setIrEyeShine(this.titleAnton, 0.9);
+    setIrEyeShine(this.titleAnton, 0.96);
     this.titleAnton.root.visible = false;
     g.add(this.titleAnton.root);
 
     this.titleTom = schnorrerTomModel();
-    this.titleTom.root.position.set(0.90, 0.0, -1.22);
+    this.titleTom.root.position.set(0.88, 0.0, -1.12);
     this.titleTom.root.rotation.y = -0.20;
-    setIrEyeShine(this.titleTom, 0.9);
+    setIrEyeShine(this.titleTom, 0.96);
     this.titleTom.root.visible = false;
     g.add(this.titleTom.root);
 
     this.titleDuck = filthyDuckSuitModel();
-    this.titleDuck.root.position.set(0.92, 0.0, -1.28);
+    this.titleDuck.root.position.set(0.90, 0.0, -1.18);
     this.titleDuck.root.rotation.y = -0.18;
-    setIrEyeShine(this.titleDuck, 0.85);
+    setIrEyeShine(this.titleDuck, 0.90);
     this.titleDuck.root.visible = false;
     g.add(this.titleDuck.root);
   }
@@ -358,47 +379,52 @@ export class SceneView {
       map: this.shutterPbr.map,
       normalMap: this.shutterPbr.normalMap,
       roughnessMap: this.shutterPbr.roughnessMap,
-      roughness: 0.48,
-      metalness: 0.72,
+      roughness: 0.44,
+      metalness: 0.78,
     });
-    const darkMetal = endoMaterial(0x181c26);
+    const darkMetal = endoMaterial(0x141820);
     const copperPipe = brassMaterial(PALETTE.copper);
-    const deskTopMat = new GL.MeshStandardMaterial({ map: this.deskTex, roughness: 0.58, metalness: 0.12 });
+    const deskTopMat = new GL.MeshStandardMaterial({ map: this.deskTex, roughness: 0.52, metalness: 0.14 });
 
-    this.officeAmb = new GL.AmbientLight(0x232934, 0.78);
+    // Deep chiaroscuro horror ambient (corners, doorways, and center pass-through plunge into real black!)
+    this.officeAmb = new GL.AmbientLight(0x121822, 0.15);
     g.add(this.officeAmb);
 
-    // Cold Overhead Fluorescent Booth Fixture
+    // Cold Overhead Flickering Fluorescent Booth Pool + Volumetric Dust Cone
     this.officeBulbGroup = new GL.Group();
-    this.officeBulbGroup.position.set(0, 3.25, -0.35);
+    this.officeBulbGroup.position.set(0, 3.25, -0.55);
     piece(this.officeBulbGroup, solid, darkMetal, 0, -0.04, 0, 1.25, 0.08, 0.28, { shadow: false });
-    this.officeBulbOrb = piece(this.officeBulbGroup, solid, emissive(0xdcebf2), 0, -0.09, 0, 1.15, 0.03, 0.16);
-    this.officeLight = new GL.PointLight(0xd6e6f0, 11.5, 10.5, 1.45);
-    this.officeLight.position.set(0, -0.25, 0);
+    this.officeBulbOrb = piece(this.officeBulbGroup, solid, emissive(0xcce4ee), 0, -0.09, 0, 1.15, 0.03, 0.16);
+    this.officeLight = new GL.SpotLight(0xc8e0ec, 14.5, 9.2, 0.92, 0.78, 1.55);
+    this.officeLight.position.set(0, -0.16, 0);
+    this.officeLight.target.position.set(0, 0.4, -1.35);
     this.officeLight.castShadow = true;
-    this.officeBulbGroup.add(this.officeLight);
+    this.officeBulbGroup.add(this.officeLight, this.officeLight.target);
+    this.officeBeam = createVolumetricBeam(0.28, 1.65, 2.75, 0xa8c8da, 0.042);
+    this.officeBeam.position.set(0, -1.45, -0.25);
+    this.officeBulbGroup.add(this.officeBeam);
     g.add(this.officeBulbGroup);
 
-    // Back Prep Warm Hood Light
-    this.prepLight = new GL.PointLight(0xffb878, 5.2, 5.8, 1.6);
-    this.prepLight.position.set(0.15, 2.45, 2.15);
+    // Warm Orange Back-Prep Hood & Döner Coil Glow
+    this.prepLight = new GL.PointLight(0xff9244, 6.2, 5.2, 1.65);
+    this.prepLight.position.set(-0.25, 2.25, 2.10);
     g.add(this.prepLight);
 
     // Emergency Red Backup Light (activates when Breaker Tripped, Low Power, or Overtime!)
-    this.emergencyLight = new GL.PointLight(0xff2238, 0, 8.5, 1.5);
+    this.emergencyLight = new GL.PointLight(0xff1e32, 0, 8.2, 1.45);
     this.emergencyLight.position.set(0, 2.95, 0.4);
     g.add(this.emergencyLight);
 
-    // Player Tactical Flashlight SpotLight (works Front Center, Doorways, AND Back Hatch!)
-    this.playerFlashlight = new GL.SpotLight(0xf0f6ff, 0, 14.5, 0.48, 0.62, 1.25);
+    // Player Tactical Flashlight SpotLight (tight bright beam cutting through pitch darkness!)
+    this.playerFlashlight = new GL.SpotLight(0xf2f8ff, 0, 15.5, 0.42, 0.58, 1.2);
     this.playerFlashlight.castShadow = false;
     g.add(this.playerFlashlight, this.playerFlashlight.target);
 
     // Anton's Sweeping Smartphone Flashlight when inspecting the floor outside your Under-Desk gap!
-    this.antonSweepSpot = new GL.SpotLight(0x7af4e8, 0, 5.5, 0.56, 0.55, 1.4);
+    this.antonSweepSpot = new GL.SpotLight(0x6af8ec, 0, 5.8, 0.54, 0.55, 1.35);
     g.add(this.antonSweepSpot, this.antonSweepSpot.target);
 
-    this.officeDust = dustParticlesModel(48);
+    this.officeDust = dustParticlesModel(56);
     g.add(this.officeDust);
 
     // --- Static Batched 2-Station Booth Shell ---
@@ -539,7 +565,7 @@ export class SceneView {
     this.deskCrtGlow.position.set(-0.82, 1.25, -1.78);
     g.add(this.deskCrtGlow);
 
-    // Front Desk Fan & Cassette Telephone
+    // Front Desk Fan, Cassette Telephone, Cluttered Imbiss Props & Hanging Butcher Strip Curtains
     this.deskFan = deskFanModel();
     this.deskFan.root.position.set(-0.18, 0.92, -2.08);
     g.add(this.deskFan.root);
@@ -548,6 +574,13 @@ export class SceneView {
     this.deskPhone.root.position.set(1.22, 0.92, -2.08);
     this.deskPhone.root.rotation.y = -0.28;
     g.add(this.deskPhone.root);
+
+    this.deskClutter = deskClutterModel();
+    g.add(this.deskClutter.root);
+    this.clickables.push(this.deskClutter.spezi, this.deskClutter.miniDuck);
+
+    this.passThroughCurtains = butcherStripCurtainModel();
+    g.add(this.passThroughCurtains.root);
 
     // 5 Pure Cosmetic Desk Trophy Slots
     this.deskCosmetics = buildDeskCosmeticsGroup();
@@ -613,13 +646,13 @@ export class SceneView {
   // ==================== DENSE LIVED-IN 3 AM CCTV ROOMS (1A - 5) ====================
   buildCctvRooms() {
     const g = this.cctvRoot;
-    this.cctvAmb = new GL.AmbientLight(0x28303d, 0.96);
+    this.cctvAmb = new GL.AmbientLight(0x141a24, 0.26);
     g.add(this.cctvAmb);
 
-    this.cctvSpot = new GL.SpotLight(0xdff2fa, 34, 18, 0.88, 0.58, 1.2);
+    this.cctvSpot = new GL.SpotLight(0xdaf0f8, 36, 18, 0.78, 0.65, 1.25);
     g.add(this.cctvSpot, this.cctvSpot.target);
 
-    this.cctvFill = new GL.PointLight(0xc89852, 4.8, 11, 1.55);
+    this.cctvFill = new GL.PointLight(0xb88642, 3.6, 10, 1.65);
     g.add(this.cctvFill);
 
     const floorMat = this.makeFloorMaterial();
@@ -903,16 +936,20 @@ export class SceneView {
   // ==================== INTERACTIVE 3D ARCHIVE TURNTABLE STAGE ====================
   buildArchiveViewerStage() {
     const g = this.archiveRoot;
-    g.add(new GL.AmbientLight(0x222834, 0.85));
+    g.add(new GL.AmbientLight(0x161b24, 0.24));
 
-    this.archiveKeyLight = new GL.SpotLight(0xedf5ff, 22, 12, 0.62, 0.55, 1.2);
-    this.archiveKeyLight.position.set(1.2, 2.9, 2.6);
-    this.archiveKeyLight.target.position.set(0.55, 1.15, -0.8);
+    this.archiveKeyLight = new GL.SpotLight(0xdcebf8, 28, 12, 0.52, 0.65, 1.25);
+    this.archiveKeyLight.position.set(1.25, 2.95, 2.55);
+    this.archiveKeyLight.target.position.set(0.55, 1.18, -0.85);
     g.add(this.archiveKeyLight, this.archiveKeyLight.target);
 
-    this.archiveRimLight = new GL.PointLight(0xd84838, 8, 6, 1.6);
-    this.archiveRimLight.position.set(1.8, 1.9, -1.9);
+    this.archiveRimLight = new GL.PointLight(0xd83238, 12, 6, 1.5);
+    this.archiveRimLight.position.set(1.85, 2.05, -1.95);
     g.add(this.archiveRimLight);
+
+    const coolBackRim = new GL.PointLight(0x3a92b8, 7.5, 5.5, 1.6);
+    coolBackRim.position.set(-0.75, 1.85, -1.85);
+    g.add(coolBackRim);
 
     const pedMat = this.makeSteelMaterial();
     this.archivePedestal = piece(g, round, pedMat, 0.55, 0.06, -0.85, 0.72, 0.12, 0.72, { shadow: true });
@@ -936,10 +973,10 @@ export class SceneView {
 
   buildJumpscareStage() {
     const g = this.jumpscareRoot;
-    this.jsStrobe = new GL.PointLight(0xeef6ff, 20, 9, 1.2);
+    this.jsStrobe = new GL.PointLight(0xeef6ff, 26, 9, 1.15);
     this.jsStrobe.position.set(0, 1.68, 0.95);
     g.add(this.jsStrobe);
-    this.jsRed = new GL.PointLight(0xd82038, 18, 9, 1.2);
+    this.jsRed = new GL.PointLight(0xd81832, 22, 9, 1.15);
     this.jsRed.position.set(0.55, 1.45, 0.55);
     g.add(this.jsRed);
 
@@ -970,6 +1007,8 @@ export class SceneView {
     irFlash = 0,
     lowPower = 0,
     flashlight = 0,
+    listen = 0,
+    lightning = 0,
   }) {
     const u = this.postEffects;
     u.uTime.value = time;
@@ -985,6 +1024,8 @@ export class SceneView {
     u.uIrFlash.value = irFlash;
     u.uLowPower.value = lowPower;
     u.uFlashlight.value = flashlight;
+    u.uListen.value = listen;
+    u.uLightning.value = lightning;
 
     this.renderer.resize(this.width, this.height, this.renderHeight);
     u.uPixelH.value = this.renderHeight;
@@ -1003,9 +1044,9 @@ export class SceneView {
       this.currentFps = Math.min(120, Math.round((this.fpsFrames * 1000) / this.fpsAccum));
       this.fpsFrames = this.fpsAccum = 0;
       if (now > this.qualityHoldUntil) {
-        const direction = this.currentFps < 42 ? -1 : this.currentFps >= 57 ? 1 : 0;
-        const limit = this.mobileGraphics ? 400 : 480;
-        const height = Math.max(240, Math.min(limit, this.renderHeight + direction * 40));
+        const direction = this.currentFps < 44 ? -1 : this.currentFps >= 57 ? 1 : 0;
+        const limit = this.mobileGraphics ? 600 : 860;
+        const height = Math.max(360, Math.min(limit, this.renderHeight + direction * 60));
         if (height !== this.renderHeight) {
           this.renderHeight = height;
           this.qualityHoldUntil = now + (direction > 0 ? 3400 : 2200);
@@ -1017,9 +1058,9 @@ export class SceneView {
   drawTitle(time) {
     this.setMode('title');
     const reduced = this.isReducedMotion();
-    const sway = reduced ? 0 : Math.sin(time * 0.42) * 0.035;
-    this.camera.position.set(sway, 1.54, 1.92);
-    this.camera.rotation.set(-0.02, sway * -0.14, 0);
+    const sway = reduced ? 0 : Math.sin(time * 0.42) * 0.032;
+    this.camera.position.set(sway + 0.08, 1.56, 1.48);
+    this.camera.rotation.set(-0.025, sway * -0.14, 0);
 
     this.titleSpit.spit.rotation.y = time * 0.85;
     this.titleDust.rotation.y = time * 0.03;
@@ -1224,9 +1265,26 @@ export class SceneView {
     this.rightSwitchBox.lightMat.color.setHex(run.rightJammed || run.breakerTripped ? 0x222630 : run.rightLight ? 0xffe082 : 0x466885);
 
     if (!out) {
-      this.deskFan.blades.rotation.z = run.breakerTripped ? 0 : t * 18;
+      const fanRunning = !run.breakerTripped && !run.listening;
+      if (fanRunning) this.fanSpinAngle += 0.30;
+      this.deskFan.blades.rotation.z = this.fanSpinAngle;
       this.officeDust.rotation.y = t * 0.03;
       this.liveDisplays.update(run);
+
+      // Clickable desk clutter bounce (Spezi sip, mini duck squeak, poster honk)
+      if (this.deskClutter) {
+        this.deskClutter.spezi.position.y = 0.92 + Math.sin((run.speziBounce || 0) * Math.PI) * 0.08;
+        this.deskClutter.miniDuck.position.y = 0.92 + Math.sin((run.duckBounce || 0) * Math.PI) * 0.07;
+      }
+      if (this.officePoster) {
+        this.officePoster.rotation.z = Math.sin((run.posterBounce || 0) * Math.PI * 3) * 0.05 * (run.posterBounce || 0);
+      }
+      if (this.passThroughCurtains) {
+        const torgeNear = run.animatronics?.torge?.room === 'center_near' ? 1.0 : run.animatronics?.torge?.room === 'center_mid' ? 0.45 : 0.12;
+        this.passThroughCurtains.strips.forEach((s, idx) => {
+          s.rotation.x = Math.sin(t * (1.4 + torgeNear * 2.2) + idx * 1.1) * (0.025 + torgeNear * 0.06);
+        });
+      }
 
       // Animate cosmetic trophies on desk
       if (this.deskCosmetics.items.gold_spit.visible) {
@@ -1248,7 +1306,7 @@ export class SceneView {
 
     // Back Wall Physical Main Breaker Lever & LED
     const brkAnim = run.breakerAnim ?? (run.breakerTripped ? 0 : 1);
-    this.breakerBox.leverPivot.rotation.x = (1 - brkAnim) * 1.35; // snaps DOWN when tripped!
+    this.breakerBox.leverPivot.rotation.x = (1 - brkAnim) * 1.35;
     this.breakerBox.ledMat.color.setHex(out ? 0x101218 : run.breakerTripped ? (Math.sin(t * 14) > 0 ? 0xff2438 : 0x3a0810) : 0x38d698);
 
     // Back Wall Exhaust Valve & Steam Puffs
@@ -1313,50 +1371,57 @@ export class SceneView {
     const lowPowerAmt = !out && (run.power <= 20 || run.breakerTripped || run.overtime)
       ? Math.max(run.breakerTripped || run.overtime ? 0.65 : 0, Math.min(1, (20 - run.power) / 18 + 0.2))
       : 0;
+    const lightning = reduced ? 0 : (run.lightningFlash || 0);
 
     if (out) {
-      this.officeAmb.intensity = 0.025;
+      this.officeAmb.intensity = 0.015;
       this.officeLight.intensity = 0;
       this.prepLight.intensity = 0;
       this.emergencyLight.intensity = 0;
       this.officeDust.visible = false;
-      this.officeBulbOrb.material.color.setHex(0x0a0c10);
+      if (this.officeBeam) this.officeBeam.visible = false;
+      this.officeBulbOrb.material.color.setHex(0x06080c);
       this.deskCrt1.visible = false;
       this.deskCrt2.visible = false;
       this.deskCrtGlow.intensity = 0;
-      this.leftHallLight.intensity = 0;
-      this.rightHallLight.intensity = 0;
+      this.leftHallLight.intensity = lightning * 14;
+      this.rightHallLight.intensity = lightning * 14;
     } else if (run.breakerTripped) {
-      // Physical Main Breaker Tripped -> overhead light cuts out, eerie emergency red backup light!
-      this.officeAmb.intensity = 0.18;
+      this.officeAmb.intensity = 0.07;
       this.officeLight.intensity = 0;
-      this.prepLight.intensity = 1.4;
-      this.emergencyLight.intensity = 4.5 + Math.sin(t * 6.5) * 1.8;
-      this.officeBulbOrb.material.color.setHex(0x140a0c);
+      this.prepLight.intensity = 1.6;
+      this.emergencyLight.intensity = 5.4 + Math.sin(t * 6.5) * 2.2;
+      if (this.officeBeam) this.officeBeam.visible = false;
+      this.officeBulbOrb.material.color.setHex(0x14080a);
       this.deskCrt1.visible = true;
       this.deskCrt2.visible = false;
       this.deskCrtGlow.color.setHex(0xff2838);
-      this.deskCrtGlow.intensity = 1.6;
-      this.leftHallLight.intensity = 0;
-      this.rightHallLight.intensity = 0;
+      this.deskCrtGlow.intensity = 1.8;
+      this.leftHallLight.intensity = lightning * 14;
+      this.rightHallLight.intensity = lightning * 14;
     } else {
-      this.officeAmb.intensity = 0.78;
-      this.officeLight.intensity = (11.5 - q * 3.5) * run.lightFlicker;
-      this.prepLight.intensity = 5.2;
+      const listenDim = run.listening ? 0.68 : 1.0;
+      this.officeAmb.intensity = 0.14 * listenDim;
+      this.officeLight.intensity = (14.5 - q * 4.5) * run.lightFlicker * listenDim;
+      this.prepLight.intensity = 6.2;
       this.emergencyLight.intensity = run.overtime
-        ? (3.8 + Math.sin(t * 7.5) * 2.0)
-        : (lowPowerAmt > 0 ? (2.2 + Math.sin(t * 5.2) * 1.4) * lowPowerAmt : 0);
+        ? (4.4 + Math.sin(t * 7.5) * 2.2)
+        : (lowPowerAmt > 0 ? (2.6 + Math.sin(t * 5.2) * 1.6) * lowPowerAmt : 0);
       this.officeDust.visible = true;
-      this.officeBulbOrb.material.color.setHex(0xdcebf2);
+      if (this.officeBeam) {
+        this.officeBeam.visible = run.lightFlicker > 0.35;
+        this.officeBeam.material.opacity = 0.042 * run.lightFlicker * listenDim;
+      }
+      this.officeBulbOrb.material.color.setHex(run.lightFlicker > 0.5 ? 0xcce4ee : 0x42525c);
       this.deskCrt1.visible = true;
       this.deskCrt2.visible = true;
-      this.deskCrtGlow.color.setHex(run.overtime ? 0xff2838 : ticket ? 0xd8a842 : 0x48c896);
-      this.deskCrtGlow.intensity = 1.25;
-      this.leftHallLight.intensity = run.leftLight ? (20 * run.lightFlicker) : 0;
-      this.rightHallLight.intensity = run.rightLight ? (20 * run.lightFlicker) : 0;
+      this.deskCrtGlow.color.setHex(run.overtime ? 0xff2838 : run.listening ? 0x52f0dc : ticket ? 0xd8a842 : 0x48c896);
+      this.deskCrtGlow.intensity = 1.55;
+      this.leftHallLight.intensity = Math.max(run.leftLight ? (24 * run.lightFlicker) : 0, lightning * 16);
+      this.rightHallLight.intensity = Math.max(run.rightLight ? (24 * run.lightFlicker) : 0, lightning * 16);
     }
 
-    return { out, q, heat, lowPowerAmt, reduced };
+    return { out, q, heat, lowPowerAmt, reduced, lightning };
   }
 
   draw(run) {
@@ -1375,7 +1440,7 @@ export class SceneView {
 
     // --- 2-STATION BOOTH & UNDER-DESK CAMERA ---
     this.setMode('office');
-    const { out, q, heat, lowPowerAmt, reduced } = this.syncOfficeEnvironment(run);
+    const { out, q, heat, lowPowerAmt, reduced, lightning } = this.syncOfficeEnvironment(run);
 
     const shakeX = q > 0.01 ? (Math.sin(run.quakeTime * 54) * 0.08 * q) : 0;
     const shakeY = q > 0.01 ? (Math.cos(run.quakeTime * 68) * 0.06 * q) : 0;
@@ -1384,12 +1449,14 @@ export class SceneView {
     const look = Number.isFinite(run.lookSmooth) ? run.lookSmooth : run.lookX;
     const turn = run.turnAnim ?? 0;
     const duck = run.duckAnim ?? 0;
-    const breathY = reduced ? 0 : Math.sin(t * 1.5) * (run.holdingBreath ? 0.002 : 0.010);
+    const listen = run.listenAnim ?? (run.listening ? 1 : 0);
+    const breathY = reduced ? 0 : Math.sin(t * 1.5) * (run.holdingBreath || run.listening ? 0.002 : 0.010);
 
     // Stand camera interpolates Front (z=+0.38, yaw=0) <-> Back 180° (z=-0.12, yaw=PI)
+    const leanZ = listen * (turn < 0.5 ? -0.18 : 0.16);
     const standX = look * 0.34 * (1 - turn * 2);
-    const standY = 1.56 + breathY;
-    const standZ = GL.lerp(0.38, -0.12, turn);
+    const standY = 1.56 + breathY - listen * 0.04;
+    const standZ = GL.lerp(0.38, -0.12, turn) + leanZ;
     const standYaw = turn * Math.PI - look * 0.62;
     const whipRoll = reduced ? 0 : Math.sin(turn * Math.PI) * 0.065;
 
@@ -1413,7 +1480,7 @@ export class SceneView {
     // Sync Tactical Flashlight SpotLight along camera look vector
     const flashActive = Boolean(!out && run.flashlightOn && duck < 0.4);
     const capScale = Math.max(0.25, (run.flashlightBattery ?? 100) / 100);
-    this.playerFlashlight.intensity = flashActive ? (34 * capScale * run.lightFlicker) : 0;
+    this.playerFlashlight.intensity = flashActive ? (24 * capScale * run.lightFlicker) : 0;
     if (flashActive) {
       this.playerFlashlight.position.copy(this.camera.position);
       this.camera.getWorldDirection(this._camDir);
@@ -1431,14 +1498,14 @@ export class SceneView {
       this.officeTorge.root.rotation.y = Math.PI / 2 - 0.1;
       setIrEyeShine(this.officeTorge, 1.0);
       this.outageEyeLight.position.set(-3.25, 1.72, -0.95);
-      this.outageEyeLight.intensity = 2.8;
+      this.outageEyeLight.intensity = 3.2;
     } else if (inCenterCorridor) {
       const zDepth = torgeRoom === 'center_near' ? -3.38 : torgeRoom === 'center_mid' ? -4.75 : -6.25;
       this.officeTorge.root.position.set(torgeRoom === 'center_mid' ? -0.32 : 0.05, 0, zDepth);
       this.officeTorge.root.rotation.y = 0;
       applyStalkerPose(this.officeTorge, torgeRoom === 'center_mid' ? 'doorway_peek' : 'neutral', t);
       const centerLit = flashActive && turn < 0.3 && Math.abs(look) < 0.62;
-      setIrEyeShine(this.officeTorge, centerLit ? 1.0 : 0.28);
+      setIrEyeShine(this.officeTorge, centerLit ? 1.0 : torgeRoom === 'center_near' ? 0.55 : 0.24);
       this.outageEyeLight.intensity = 0;
     } else {
       this.outageEyeLight.intensity = 0;
@@ -1446,7 +1513,7 @@ export class SceneView {
 
     // --- 2. LOST ANTON: Left Door/Window OR Walking Across Wet Tiles Sweeping Phone Beam Under Desk! ---
     const antonRoom = run.animatronics.anton.room;
-    const leftIlluminated = !out && (run.leftLight || (flashActive && turn < 0.3 && look < -0.32));
+    const leftIlluminated = !out && (run.leftLight || lightning > 0.25 || (flashActive && turn < 0.3 && look < -0.32));
     const antonInOffice = !out && antonRoom === 'office';
     const antonAtLeft = leftIlluminated && antonRoom === 'left_door';
     this.officeAnton.root.visible = antonInOffice || antonAtLeft;
@@ -1458,10 +1525,9 @@ export class SceneView {
       this.officeAnton.root.position.set(walkX, 0, -0.78);
       this.officeAnton.root.rotation.y = Math.PI + Math.cos(sweep * 0.75) * 0.35;
       applyStalkerPose(this.officeAnton, 'phone_walk', t);
-      setIrEyeShine(this.officeAnton, 0.85);
+      setIrEyeShine(this.officeAnton, 0.90);
 
-      // Anton's sweeping smartphone beam scanning across the wet floor under your counter!
-      this.antonSweepSpot.intensity = 28;
+      this.antonSweepSpot.intensity = 32;
       this.antonSweepSpot.position.set(walkX, 0.88, -0.88);
       this.antonSweepSpot.target.position.set(Math.sin(sweep * 1.35) * 0.85, 0.05, -1.95);
     } else if (antonAtLeft) {
@@ -1474,13 +1540,13 @@ export class SceneView {
         this.officeAnton.root.rotation.y = Math.PI / 2 - 0.16;
         applyStalkerPose(this.officeAnton, 'doorway_peek', t);
       }
-      setIrEyeShine(this.officeAnton, 0.95);
+      setIrEyeShine(this.officeAnton, 0.98);
     }
 
     // --- 3. SCHNORRER TOM: Right Window, Back Pickup Hatch, OR Scavenging Floor in Office! ---
     const tomRoom = run.animatronics.tom.room;
-    const rightIlluminated = !out && (run.rightLight || (flashActive && turn < 0.3 && look > 0.32));
-    const hatchIlluminated = !out && turn > 0.5 && (flashActive || !run.breakerTripped) && tomRoom === 'back_hatch';
+    const rightIlluminated = !out && (run.rightLight || lightning > 0.25 || (flashActive && turn < 0.3 && look > 0.32));
+    const hatchIlluminated = !out && turn > 0.5 && (flashActive || lightning > 0.25 || !run.breakerTripped) && tomRoom === 'back_hatch';
     const tomInOffice = !out && tomRoom === 'office';
     const tomAtRight = rightIlluminated && tomRoom === 'right_door';
     this.officeTom.root.visible = tomInOffice || tomAtRight || hatchIlluminated;
@@ -1491,16 +1557,15 @@ export class SceneView {
       this.officeTom.root.rotation.y = Math.PI - Math.sin(sweep * 0.8) * 0.4;
       applyStalkerPose(this.officeTom, 'crate_crouch', t);
     } else if (hatchIlluminated) {
-      // Pressed right against the Back Pickup Hatch glass behind your chair!
       this.officeTom.root.position.set(1.95, 0.02, 3.26);
       this.officeTom.root.rotation.y = Math.PI;
       applyStalkerPose(this.officeTom, 'window_press', t);
-      setIrEyeShine(this.officeTom, flashActive ? 1.0 : 0.45);
+      setIrEyeShine(this.officeTom, flashActive ? 1.0 : 0.55);
     } else if (tomAtRight) {
       this.officeTom.root.position.set(3.44, 0.0, -2.28);
       this.officeTom.root.rotation.y = -Math.PI / 2 + 0.15;
       applyStalkerPose(this.officeTom, 'window_press', t);
-      setIrEyeShine(this.officeTom, 0.95);
+      setIrEyeShine(this.officeTom, 0.98);
     }
 
     // --- 4. THE FILTHY DUCK SUIT: Silent 180° Anomaly (Front or Back Station) ---
@@ -1511,7 +1576,7 @@ export class SceneView {
       this.officeDuckSuit.root.position.set(0.06, 0, atBack ? 1.48 : -1.08);
       this.officeDuckSuit.root.rotation.y = atBack ? Math.PI : 0;
       applyStalkerPose(this.officeDuckSuit, 'slumped_suit', t);
-      setIrEyeShine(this.officeDuckSuit, 0.68);
+      setIrEyeShine(this.officeDuckSuit, 0.72);
     }
 
     const shock = Math.max(run.stingFlash * 1.4, run.doorSlamFlash * 1.1, duckActive ? 0.25 : 0);
@@ -1530,6 +1595,8 @@ export class SceneView {
       steam: out ? 0 : (run.thermal?.steamFog ?? 0),
       lowPower: reduced ? lowPowerAmt * 0.4 : lowPowerAmt,
       flashlight: flashActive ? capScale : 0,
+      listen,
+      lightning,
     });
   }
 

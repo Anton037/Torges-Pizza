@@ -81,9 +81,11 @@ export function stepDuck(run, dt) {
   duck.timer -= dt;
   run.goldenTimer = duck.timer;
   if (run.rng() < 0.06) {
+    const pick = HALLUCINATIONS[Math.floor(run.rng() * HALLUCINATIONS.length)];
     run.hallucination = {
-      text: HALLUCINATIONS[Math.floor(run.rng() * HALLUCINATIONS.length)],
-      timer: 0.14,
+      text: typeof pick === 'string' ? pick : pick.text,
+      image: typeof pick === 'string' ? 'duck' : (pick.image || 'duck'),
+      timer: 0.16,
     };
   }
   if (duck.timer <= 0) {

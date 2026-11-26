@@ -99,31 +99,50 @@ button {
   z-index: 20;
 }
 
-/* Hallucination Flash */
+/* Hallucination Flash (FNaF-1 Subliminal Eyeless Portrait + Glitch Text) */
 .hallucination {
   position: fixed;
   inset: 0;
   z-index: 45;
   display: grid;
   place-items: center;
-  background: rgba(0, 0, 0, 0.78);
+  background: rgba(2, 2, 4, 0.90);
   pointer-events: none;
+  overflow: hidden;
+}
+.hallucination-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.72;
+  filter: contrast(1.32) saturate(0.28);
+  mix-blend-mode: lighten;
 }
 .hallucination span {
+  position: relative;
+  z-index: 2;
   font-family: var(--mono);
   font-size: clamp(2.4rem, 9vw, 6.2rem);
   font-weight: 800;
   letter-spacing: 0.16em;
   color: #ffffff;
-  text-shadow: 4px 0 var(--crimson), -4px 0 var(--cyan);
+  text-shadow: 4px 0 var(--crimson), -4px 0 var(--cyan), 0 4px 24px rgba(0, 0, 0, 0.95);
 }
 
-/* ==================== TITLE SCREEN (FNAF 1 Authentic) ==================== */
+/* ==================== TITLE SCREEN (3:00 AM Closed Imbiss Chiaroscuro) ==================== */
 .title-screen {
   display: flex;
   align-items: stretch;
   overflow-y: auto;
-  background: linear-gradient(90deg, rgba(4, 5, 9, 0.92) 0%, rgba(4, 5, 9, 0.68) 44%, rgba(4, 5, 9, 0.12) 100%);
+  background: linear-gradient(
+    90deg,
+    rgba(3, 3, 6, 0.95) 0%,
+    rgba(4, 4, 8, 0.78) 38%,
+    rgba(4, 4, 8, 0.24) 68%,
+    rgba(4, 4, 8, 0.05) 100%
+  );
   padding: max(22px, env(safe-area-inset-top)) max(26px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(30px, env(safe-area-inset-left));
 }
 
@@ -133,8 +152,8 @@ button {
   pointer-events: none;
   background: repeating-linear-gradient(
     to bottom,
-    rgba(255, 255, 255, 0.03) 0px,
-    rgba(255, 255, 255, 0.03) 1px,
+    rgba(255, 255, 255, 0.025) 0px,
+    rgba(255, 255, 255, 0.025) 1px,
     transparent 2px,
     transparent 4px
   );
@@ -163,11 +182,14 @@ button {
 
 #game-title {
   font-family: var(--mono);
-  font-size: clamp(2.1rem, 5.4vw, 3.65rem);
-  line-height: 0.96;
-  letter-spacing: 0.05em;
-  color: #ffffff;
-  text-shadow: 0 0 24px rgba(255, 255, 255, 0.16), 3px 3px 0 rgba(0, 0, 0, 0.8);
+  font-size: clamp(2.15rem, 5.5vw, 3.75rem);
+  line-height: 0.94;
+  letter-spacing: 0.06em;
+  color: #f7f3eb;
+  text-shadow:
+    0 0 28px rgba(255, 191, 82, 0.14),
+    0 2px 14px rgba(0, 0, 0, 0.95),
+    3px 3px 0 rgba(0, 0, 0, 0.88);
 }
 
 .title-stars {
@@ -482,36 +504,38 @@ button {
   margin-top: 0.15rem;
 }
 
-/* Phone Guy Subtitle Strip */
+/* Phone Guy / Cassette Transcript Strip — Upper-Left, NEVER blocking Center Pass-Through! */
 .call-box {
   position: fixed;
-  top: max(68px, calc(env(safe-area-inset-top) + 58px));
-  left: 50%;
-  transform: translateX(-50%);
-  width: min(620px, calc(100vw - 28px));
-  padding: 0.48rem 0.75rem;
-  border: 1px solid rgba(255, 207, 86, 0.42);
-  background: rgba(6, 8, 14, 0.86);
+  top: max(56px, calc(env(safe-area-inset-top) + 50px));
+  left: max(14px, env(safe-area-inset-left));
+  width: min(370px, calc(44vw - 14px));
+  padding: 0.44rem 0.72rem;
+  border: 1px solid rgba(255, 207, 86, 0.36);
+  border-left: 3px solid var(--gold);
+  background: rgba(6, 7, 12, 0.84);
+  backdrop-filter: blur(4px);
   z-index: 23;
-  text-align: center;
+  text-align: left;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.55);
 }
 .call-tag {
   display: inline-block;
   font-family: var(--mono);
-  font-size: 0.64rem;
+  font-size: 0.60rem;
   font-weight: 700;
   letter-spacing: 0.14em;
   color: var(--gold);
-  margin-bottom: 0.16rem;
+  margin-bottom: 0.14rem;
 }
 .call-box p {
-  font-size: 0.8rem;
+  font-size: 0.76rem;
   line-height: 1.32;
   color: #e9ecf5;
 }
-/* Mute affordance lives inside the cassette transcript box (replaces the old top-bar button) */
+/* Mute affordance lives inside the cassette transcript box */
 .call-box:not(.shift-alert) {
-  padding-right: 4.2rem;
+  padding-right: 4.1rem;
 }
 .call-mute-btn {
   position: absolute;
@@ -2045,6 +2069,25 @@ dialog.modal-dialog[open] {
 .flash-pill[aria-pressed="true"] .pill-led {
   background: var(--cyan);
   box-shadow: 0 0 10px var(--cyan);
+}
+
+.listen-pill[aria-pressed="true"] {
+  border-color: var(--gold);
+  background: rgba(52, 34, 8, 0.96);
+  color: #fff3d2;
+  box-shadow: 0 0 18px rgba(255, 191, 82, 0.28);
+}
+.listen-pill[aria-pressed="true"] .pill-led {
+  background: var(--gold);
+  box-shadow: 0 0 12px var(--gold);
+}
+.hud.is-listening::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  box-shadow: inset 0 0 110px rgba(0, 0, 0, 0.85), inset 0 0 24px rgba(255, 191, 82, 0.14);
+  z-index: 16;
 }
 
 .turn-pill.attention {

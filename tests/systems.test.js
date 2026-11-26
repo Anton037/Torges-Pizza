@@ -159,7 +159,7 @@ test('All 5 sculpted PS1 stalker rigs expose full 17-joint articulated anatomy, 
     removeItem: (k) => store.delete(k),
   };
 
-  assert.equal(SHIFT_MODIFIERS.length, 4);
+  assert.equal(SHIFT_MODIFIERS.length, 5);
   assert.equal(ACHIEVEMENTS.length, 16);
   assert.equal(DEFAULT_SETTINGS.audioSubtitles, false);
   saveSettings({ audioSubtitles: true });

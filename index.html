@@ -10,10 +10,10 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="FNA Torge's">
-  <meta name="description" content="Five Nights at Torge's v2.3.0 — Psychologischer 3-Uhr-Nachtschicht-Horror in Torges geschlossenem Döner-Imbiss. 2-Stationen-Kabine, Taschenlampe, Unter-Theke-Versteck, Pflicht-Bons &amp; spielbare VHS-Bänder.">
+  <meta name="description" content="Five Nights at Torge's v3.0.0 — Psychologischer 3-Uhr-Nachtschicht-Horror in Torges geschlossenem Döner-Imbiss. HD-Chiaroscuro-WebGL2, Lausch-Modus (Nur Gehör), 2-Stationen-Kabine, Gewitter-Störungen &amp; spielbare VHS-Bänder.">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="FIVE NIGHTS AT TORGE'S v2.3.0 — 03:00 AM Schließdienst">
-  <meta property="og:description" content="PS1/VHS-Low-Poly-Horror im geschlossenen Mitternachts-Imbiss: 5 Stalker, 180°-Vorbereitungsstation, Hauptsicherung, Unter-Theke-Atemkontrolle &amp; 3 spielbare VHS-Kassetten.">
+  <meta property="og:title" content="FIVE NIGHTS AT TORGE'S v3.0.0 — 03:00 AM Schließdienst">
+  <meta property="og:description" content="Chiaroscuro-VHS-Horror im geschlossenen Mitternachts-Imbiss: 5 Stalker, Lausch-Modus (Nur Gehör), 180°-Vorbereitungsstation, Gewitter-Signalstörungen, Unter-Theke-Atemkontrolle &amp; 3 spielbare VHS-Bänder.">
   <meta property="og:image" content="https://anton037.github.io/Torges-Pizza/gate.png">
   <meta name="twitter:card" content="summary">
   <title>FIVE NIGHTS AT TORGE'S</title>
@@ -38,6 +38,7 @@
 
     <!-- Subliminal VHS Glitch Flash -->
     <div id="hallucination" class="hallucination" hidden aria-hidden="true">
+      <img id="hallucination-img" class="hallucination-img" alt="" hidden>
       <span id="hallucination-text">KEIN LICHT</span>
     </div>
 
@@ -76,7 +77,7 @@
         </nav>
 
         <div class="title-footer">
-          <p class="title-objective">Arbeite deine Pflicht-Bons an der Rückwand ab, leuchte die offene Durchreiche ab und halte bei Einbruch unter der Edelstahltheke den Atem an.</p>
+          <p class="title-objective">Arbeite Pflicht-Bons an der Rückwand ab, schalte den Lüfter zum Lauschen ab, leuchte die Durchreiche ab — und vergiss nie: Niemals Licht auf das Enten-Kostüm.</p>
           <div class="title-tools">
             <button id="btn-kiosk" class="btn-crt small" type="button">Nacht-Kiosk <span id="title-wallet-badge" class="pill-count">0,00 €</span></button>
             <button id="btn-extras" class="btn-crt small" type="button">VHS-Archiv <span id="title-tape-count" class="pill-count">0/3</span></button>
@@ -87,7 +88,7 @@
           </div>
           <div class="title-meta-row">
             <span id="build-version" class="title-version">%SCAVENGER_BUILD_VERSION%</span>
-            <span class="title-hint">PC: Q/E Rollläden · F Taschenlampe · S 180°-Wende · C Unter Theke · Space CCTV / Atem</span>
+            <span class="title-hint">PC: Q/E Rollläden · L Lauschen (Lüfter aus) · F Lampe · S 180° · C Unter Theke · Space CCTV / Atem</span>
             <span class="title-hint-touch">Touch: Wischen zum Schauen · Runterwischen = Unter Theke · 3D-Geräte &amp; Leiste antippen</span>
           </div>
         </div>
@@ -257,7 +258,7 @@
         </div>
         <div id="dossier-grid" class="dossier-grid"></div>
         <div class="dossier-tips">
-          <strong>2-Stationen-Kabine:</strong> Vorne sicherst du <strong>linken &amp; rechten Rollladen (Q / E)</strong> und blendest Torge in der türlosen <strong>Mittel-Durchreiche mit der Taschenlampe (F)</strong> zurück. Mit <strong>180°-Wende (S)</strong> drehst du dich zur <strong>Vorbereitungsstation (Döner, Fritteuse, Spezi-Tüte)</strong>, legst nach Haukes Einschlag die <strong>Hauptsicherung (R)</strong> um und prüfst die <strong>Hinterluke</strong>. Ist jemand im Raum: <strong>Unter die Theke (C)</strong> und <strong>Atem anhalten (Space)</strong>! <strong>Wichtig:</strong> Niemals das nasse gelbe Enten-Kostüm anleuchten!
+          <strong>2-Stationen-Kabine &amp; Gehör:</strong> Vorne sicherst du <strong>linken &amp; rechten Rollladen (Q / E)</strong> und blendest Torge in der türlosen <strong>Mittel-Durchreiche mit der Taschenlampe (F)</strong> zurück. Mit <strong>Lauschen (L)</strong> schaltest du den Lüfter stumm — so hörst du Atmen, Handy-Brummen, Glasklopfen und Pfannen-Schleifen, auch bei <strong>Gewitter-Signalstörungen</strong> (aber die Kabine heizt schneller auf). Ab Nacht 2 gilt: <em>Erst lauschen, bei Atmen direkt Tor zu — blindes Licht reizt sie!</em> Mit <strong>180°-Wende (S)</strong> erledigst du Pflicht-Bons, ziehst die <strong>Hauptsicherung (R)</strong> hoch und prüfst die <strong>Hinterluke</strong>. Bei Einbruch: <strong>Unter die Theke (C)</strong> &amp; <strong>Atem anhalten (Space)</strong>! <strong>Niemals Licht auf das Enten-Kostüm!</strong>
         </div>
       </div>
     </dialog>
@@ -292,7 +293,7 @@
           <div class="setting-row">
             <div class="setting-info">
               <b>Grafik-Engine</b>
-              <small>Ein optimierter PSX+/VHS-Stil für alle Geräte: feste 400p-Pixel-Renderings mit 4×MSAA, weichem Upscale &amp; VHS-Post — <span id="engine-perf-label">konstante 60 FPS auch auf Handys</span></small>
+              <small>Chiaroscuro-WebGL2-Horror-Renderer (GGX-Specular, 768px PCF-Soft-Shadows, ACES-Filmic &amp; adaptives 540p–860p HD-Rendering) — <span id="engine-perf-label">flüssige 60 FPS auf Desktop &amp; Mobil</span></small>
             </div>
           </div>
 
@@ -531,6 +532,11 @@
           </div>
 
           <div id="front-actions" class="desk-actions" aria-label="Vordere Wachkabine">
+            <button id="btn-listen" class="desk-pill listen-pill" type="button" aria-pressed="false" title="Lüfter ausschalten &amp; im Dunkeln auf Atmen / Schritte lauschen (L)">
+              <span class="pill-led" aria-hidden="true"></span>
+              <span id="listen-label">LAUSCHEN</span>
+              <kbd>L</kbd>
+            </button>
             <button id="btn-flashlight" class="desk-pill flash-pill" type="button" aria-pressed="false" title="Taschenlampe in Durchreiche / Flur (F)">
               <span class="pill-led" aria-hidden="true"></span>
               <span id="flashlight-label">LAMPE · 100%</span>
@@ -555,7 +561,7 @@
           </div>
         </div>
 
-        <!-- 2. BACK STATION CONTROLS (3-Step Prep + Physical Breaker + Exhaust Valve + Back Hatch Light) -->
+        <!-- 2. BACK STATION CONTROLS (3-Step Prep + Physical Breaker + Exhaust Valve + Listen + Back Hatch Light) -->
         <div id="back-controls" class="station-layer" hidden>
           <div id="back-actions" class="desk-actions back-strip" aria-label="Hintere Vorbereitungsstation">
             <button id="btn-prep-work" class="desk-pill prep-pill prep-work-pill" type="button" title="Aktuellen Bon-Arbeitsschritt ausführen (gedrückt halten / E)">
@@ -573,6 +579,11 @@
               <span class="pill-led" aria-hidden="true"></span>
               <span id="vent-btn-label">VENTIL · 41°C</span>
               <kbd>V</kbd>
+            </button>
+            <button id="btn-back-listen" class="desk-pill listen-pill" type="button" aria-pressed="false" title="Lüfter ausschalten &amp; auf Hinterluke / Schritte lauschen (L)">
+              <span class="pill-led" aria-hidden="true"></span>
+              <span id="back-listen-label">LAUSCHEN</span>
+              <kbd>L</kbd>
             </button>
             <button id="btn-back-flashlight" class="desk-pill flash-pill" type="button" aria-pressed="false" title="Hinterluke ableuchten (F)">
               <span class="pill-led" aria-hidden="true"></span>
@@ -629,8 +640,8 @@
           <em id="kitchen-status" class="kitchen-status">PEGEL: RUHIG</em>
         </div>
         <div id="cctv-disrupt" class="cctv-center-msg" hidden>
-          <b>BILDTRÄGER UNTERBROCHEN</b>
-          <span>BEWEGUNG IM SEKTOR · GEGENMASSNAHME [X]</span>
+          <b id="cctv-disrupt-title">BILDTRÄGER UNTERBROCHEN</b>
+          <span id="cctv-disrupt-sub">BEWEGUNG IM SEKTOR · GEGENMASSNAHME [X]</span>
         </div>
 
         <!-- Single Unified Context-Sensitive CCTV Countermeasure Button ([X]) -->

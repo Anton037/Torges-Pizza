@@ -29,10 +29,13 @@ import {
   setFlashlight,
   setHoldingBreath,
   setUnderDesk,
+  sipSpezi,
+  squeakDuck,
   STEP,
   toggleFlashlight,
   toggleLeftDoor,
   toggleLeftLight,
+  toggleListening,
   toggleMonitor,
   toggleRightDoor,
   toggleRightLight,
@@ -174,7 +177,8 @@ function pulseHaptic(event) {
     || event.kind === 'office_breach'
     || event.kind === 'window_sting'
     || event.kind === 'anton_video_warning'
-    || event.kind === 'hauke_charge_start';
+    || event.kind === 'hauke_charge_start'
+    || event.kind === 'signal_storm_start';
   if (!urgent && now - lastHapticAt < 85) return;
   const pattern = event.kind === 'jumpscare'
     ? [70, 30, 90, 30, 120]
@@ -182,17 +186,17 @@ function pulseHaptic(event) {
       ? [65, 25, 85, 25, 65]
       : event.kind === 'office_breach' || event.kind === 'sneak_in'
         ? [45, 45, 60]
-        : event.kind === 'anton_video_warning'
+        : event.kind === 'anton_video_warning' || event.kind === 'signal_storm_start'
           ? [40, 60, 40]
-          : event.kind === 'hauke_charge_start'
+          : event.kind === 'hauke_charge_start' || event.kind === 'thunder'
             ? [30, 25, 30]
-            : event.kind === 'window_sting'
+            : event.kind === 'window_sting' || event.kind === 'door_breath'
               ? [36, 20, 48]
-              : event.kind === 'hatch_clink' || event.kind === 'duck_rustle' || event.kind === 'prep_fryer_ready'
+              : event.kind === 'hatch_clink' || event.kind === 'duck_rustle' || event.kind === 'prep_fryer_ready' || event.kind === 'glass_tap' || event.kind === 'phone_buzz'
                 ? 26
                 : event.kind === 'hauke_stomp'
                   ? 34
-                  : event.kind === 'door' || event.kind === 'whip_turn'
+                  : event.kind === 'door' || event.kind === 'whip_turn' || event.kind === 'listen_toggle'
                     ? 18
                     : 0;
   if (!pattern) return;
@@ -219,6 +223,7 @@ function flushEvents(currentRun) {
     }
     sound.play(ev);
     pulseHaptic(ev);
+    hud.noteAudioEvent?.(ev, currentRun);
   }
   currentRun.events.length = 0;
 }
@@ -247,6 +252,7 @@ function playAction(action) {
 const gameActions = {
   monitor: playAction(toggleMonitor),
   turnAround: playAction(turnAround),
+  listen: playAction(toggleListening),
   underDesk: (val) => {
     if (stage !== 'play' || run?.state !== 'playing') return;
     sound.open();
@@ -370,6 +376,18 @@ const controls = new Controls(canvas, {
     }
     if (hit === 'back_hatch') {
       gameActions.flashlight();
+      return;
+    }
+    if (hit === 'spezi') {
+      sound.open();
+      if (sipSpezi(run)) flushEvents(run);
+      hud.paint(run);
+      return;
+    }
+    if (hit === 'duck') {
+      sound.open();
+      if (squeakDuck(run)) flushEvents(run);
+      hud.paint(run);
       return;
     }
     if (hit === 'poster') {
@@ -1123,6 +1141,8 @@ for (const [id, action] of [
   ['btn-right-light', gameActions.rightLight],
   ['btn-flashlight', gameActions.flashlight],
   ['btn-back-flashlight', gameActions.flashlight],
+  ['btn-listen', gameActions.listen],
+  ['btn-back-listen', gameActions.listen],
   ['btn-turn-back', gameActions.turnAround],
   ['btn-turn-front', gameActions.turnAround],
   ['btn-under-desk', () => gameActions.underDesk(true)],

@@ -35,6 +35,10 @@ export function grantAchievement(run, id) {
 
 export function feedIsInterrupted(run, cam = run?.activeCam) {
   if (!run || !cam) return false;
+  if (cam !== '6') {
+    if (run.modifiers?.includes('blind_shift')) return true;
+    if ((run.signalStormUntil ?? 0) > run.time) return true;
+  }
   return (run.feedFaultUntil[cam] ?? 0) > run.time;
 }
 
@@ -89,6 +93,7 @@ export function triggerJumpscare(run, who, cause = 'office') {
   run.leftLight = false;
   run.rightLight = false;
   run.flashlightOn = false;
+  run.listening = false;
   run.holdingBreath = false;
   run.goldenActive = false;
   if (run.duck) run.duck.active = false;

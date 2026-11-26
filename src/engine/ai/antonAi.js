@@ -110,6 +110,18 @@ export function stepAnton(run, dt) {
     return;
   }
 
+  // Directional audio cues while waiting outside Left Door (crisp when Listening Mode [L] is active!)
+  if (a.room === 'left_door' && !run.leftDoor) {
+    a.breathCueTimer = (a.breathCueTimer ?? 0.9) - dt * (run.listening ? 1.8 : 1.0);
+    if (a.breathCueTimer <= 0) {
+      a.breathCueTimer = run.listening ? 1.55 : 2.6;
+      emit(run, 'door_breath', { side: 'left', who: 'anton', loud: Boolean(run.listening) });
+      if (run.rng() < 0.48) {
+        emit(run, 'phone_buzz', { side: 'left', who: 'anton', loud: Boolean(run.listening) });
+      }
+    }
+  }
+
   a.timer -= dt;
   if (a.timer > 0) return;
   a.timer = 4.95;
